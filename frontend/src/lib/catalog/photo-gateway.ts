@@ -10,14 +10,32 @@ export type PhotoRecord = {
   original_filename: string;
 };
 
-export async function findPhoto(id: string): Promise<PhotoRecord | null> {
-  if (!/^\d+$/.test(id)) return null;
+// Le rôle PostgreSQL est limité à 5 connexions : une requête par vignette
+// saturait l'API au chargement de la grille. Les photos étant immuables après
+// ingestion, on ne lit chaque id qu'une fois par processus et on partage la
+// lecture entre requêtes simultanées.
+const photoLookups = new Map<string, Promise<PhotoRecord | null>>();
 
-  const { rows } = await getCatalogPool().query<PhotoRecord>(
-    `select id, delivery, original_filename from photos where id = $1`,
-    [id],
-  );
-  return rows[0] ?? null;
+export function findPhoto(id: string): Promise<PhotoRecord | null> {
+  if (!/^\d+$/.test(id)) return Promise.resolve(null);
+
+  let lookup = photoLookups.get(id);
+  if (!lookup) {
+    if (photoLookups.size >= 5000) photoLookups.clear();
+    lookup = getCatalogPool()
+      .query<PhotoRecord>(
+        `select id, delivery, original_filename from photos where id = $1`,
+        [id],
+      )
+      .then(({ rows }) => rows[0] ?? null)
+      .catch((error: unknown) => {
+        // Une panne transitoire ne doit pas figer un id en erreur définitive.
+        photoLookups.delete(id);
+        throw error;
+      });
+    photoLookups.set(id, lookup);
+  }
+  return lookup;
 }
 
 let client: S3Client | undefined;

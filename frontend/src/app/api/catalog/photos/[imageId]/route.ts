@@ -22,6 +22,8 @@ export async function GET(
 
     const client = getS3Client();
     let key: string | undefined;
+    // Plusieurs HeadObject par image : coût temporaire du contournement de
+    // nommage, appelé à disparaître avec photos.storage_key à l'ingestion.
     for (const candidate of candidates) {
       try {
         await client.send(

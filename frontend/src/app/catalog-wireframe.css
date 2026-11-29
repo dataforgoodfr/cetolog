@@ -125,6 +125,17 @@
   background: #f2f2f2;
 }
 
+.catalog-card-photo-fallback {
+  align-items: center;
+  background: #f2f2f2;
+  color: var(--catalog-muted);
+  display: flex;
+  font-size: 13px;
+  height: 150px;
+  justify-content: center;
+  width: 100%;
+}
+
 .catalog-card-code {
   font-weight: 700;
 }

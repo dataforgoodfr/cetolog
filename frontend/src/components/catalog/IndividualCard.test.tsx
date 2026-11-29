@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { IndividualCard } from "./IndividualCard";
@@ -30,5 +30,17 @@ describe("IndividualCard", () => {
     expect(image).toHaveAttribute("src", "/api/catalog/photos/42");
     expect(image).toHaveAttribute("loading", "lazy");
     expect(image).toHaveAttribute("decoding", "async");
+  });
+
+  it("remplace une image en échec par un bloc gris lisible", () => {
+    render(<IndividualCard {...individual} />);
+
+    fireEvent.error(screen.getByRole("img", { name: "Photo de TUTR0008" }));
+
+    const fallback = screen.getByText("Image manquante");
+    expect(fallback).toHaveClass("catalog-card-photo-fallback");
+    expect(
+      screen.queryByRole("img", { name: "Photo de TUTR0008" }),
+    ).not.toBeInTheDocument();
   });
 });

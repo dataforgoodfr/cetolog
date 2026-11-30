@@ -53,7 +53,7 @@ Voici la [documentation FiftyOne](https://docs.voxel51.com/user_guide/index.html
 
 ## Comparer les modèles
 
-`review.compare` classe chaque photo d'historique notée avec les trois modèles (`cetaceanet`, `miewid`, `megadescriptor`) et montre où chacun regarde (Grad-CAM). Il faut les empreintes `<modèle>.npy` des trois modèles.
+`review.compare` classe chaque photo d'historique notée avec les trois modèles (`cetaceanet`, `miewid`, `megadescriptor`) et montre où chacun regarde (Grad-CAM). Il faut les empreintes `<modèle>.npy` des trois modèles, sur le bucket : `bucket.pull(prefix="derived/embeddings/")`, comme dans `data_livraison.ipynb`.
 
 **1. Les cartes Grad-CAM** (environ 15 s par photo et par modèle sur CPU, quelques minutes en tout sur GPU). Une carte existante est sautée.
 
@@ -90,7 +90,7 @@ Les tags sont gardés quand on relance (copie dans `data/derived/explications/ta
 
 ## Voir ce que le détourage change
 
-`review.variants` montre chaque photo d'historique et son bon dauphin dans les cinq variantes de [`baseline_ml_v2`](../notebooks/baseline_ml_v2.ipynb), côte à côte (dataset `cetolog_detourage`). Il faut les empreintes des variantes (commandes dans le notebook).
+`review.variants` montre chaque photo d'historique et son bon dauphin dans les cinq variantes de [`baseline_ml_v2`](../notebooks/baseline_ml_v2.ipynb), côte à côte (dataset `cetolog_detourage`). Les empreintes des variantes sont aussi sur le bucket (`derived/embeddings/`) ; les commandes pour les recalculer sont dans le notebook.
 
 ```bash
 uv run --group ml --group review python -m review.variants

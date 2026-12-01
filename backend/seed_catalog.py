@@ -55,27 +55,37 @@ print(df_photos.shape)
 
 
 # Lecture du nom : <Côté>_<Individu>_<AAAAMMJJ>_<Site>_<libre>.jpg
+# Chaque colonne est d'abord récupérée à sa position, puis passe son garde-fou
 
 df_photos["delivery"] = livraison
 df_photos["original_filename"] = df_photos.index.astype(str)
 
 blocs = df_photos["original_filename"].str.rsplit(".", n=1).str[0].str.split("_")
 
-df_photos["side"] = blocs.str[0].where(blocs.str[0].isin(["D", "G"]))
-df_photos["individual"] = blocs.str[1].where(
-    blocs.str[1].str.fullmatch(r"TUTR\d{4}", na=False)
+# Récupération colonne side : 1er bloc
+df_photos["side"] = blocs.str[0]
+# Garde-fou : DD ou DG uniquement, sinon vide
+df_photos["side"] = df_photos["side"].where(df_photos["side"].isin(["DD", "DG"]))
+
+# Récupération colonne individual : 2e bloc
+df_photos["individual"] = blocs.str[1]
+# Garde-fou : TUTR + 4 chiffres uniquement, sinon vide
+df_photos["individual"] = df_photos["individual"].where(
+    df_photos["individual"].str.fullmatch(r"TUTR\d{4}", na=False)
 )
 
-date_nom = pd.to_datetime(blocs.str[2], format="%Y%m%d", errors="coerce")
+# Récupération colonne date : 3e bloc
+date_nom = blocs.str[2]
+# Garde-fou : le 3e bloc doit se lire en AAAAMMJJ, sinon date EXIF (data contract)
+date_nom = pd.to_datetime(date_nom, format="%Y%m%d", errors="coerce")
 date_exif = pd.to_datetime(
     df_photos["date_exif"], format="%Y:%m:%d %H:%M:%S", errors="coerce"
 )
-
-# La date du nom, à défaut celle de l'EXIF (data contract)
 df_photos["date"] = date_nom.fillna(date_exif).dt.date
 
-# Le site n'est lu que si la date du nom est à sa place et suivie du libre
-df_photos["site"] = blocs.str[3].where(date_nom.notna() & (blocs.str.len() > 4))
+# Récupération colonne site : 4e bloc, tel quel (vide s'il n'existe pas)
+# Pas de garde-fou pour l'instant
+df_photos["site"] = blocs.str[3]
 
 
 # Les deux tables : individuals et photos

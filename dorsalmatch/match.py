@@ -15,6 +15,12 @@ def to_results(distances: np.ndarray, indices: np.ndarray) -> list[list[list]]:
     ]
 
 
+# L'empreinte des deux côtés : somme ramenée à une norme de 1
+def combine(right: np.ndarray, left: np.ndarray) -> np.ndarray:
+    total = right + left
+    return total / np.linalg.norm(total, axis=1, keepdims=True)
+
+
 # Pour chaque ligne de queries, ses k lignes les plus proches de catalogue
 def search(queries: np.ndarray, catalogue: np.ndarray, k: int = 10) -> list[list[list]]:
     knn = NearestNeighbors(n_neighbors=min(k, len(catalogue)), metric="cosine").fit(

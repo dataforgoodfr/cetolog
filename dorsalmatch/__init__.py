@@ -1,9 +1,10 @@
-from dorsalmatch.match import evaluate, neighbors, pairs, search
+from dorsalmatch.match import combine, evaluate, neighbors, pairs, search
 
 __all__ = [
     "MODELS",
     "Embedder",
     "Segmenter",
+    "combine",
     "evaluate",
     "neighbors",
     "pairs",

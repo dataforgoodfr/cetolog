@@ -54,6 +54,15 @@ def test_embed_averages_the_photo_and_its_mirror():
 
     assert embedder.embed([photo]) == pytest.approx(np.array([[2**-0.5, 2**-0.5]]))
 
+    plain, mirrored = embedder.embed_views([photo])
+    assert plain == pytest.approx(np.array([[1, 0]]))
+    assert mirrored == pytest.approx(np.array([[0, 1]]))
+
+
+def test_combine_sums_both_sides_to_unit_norm():
+    combined = dorsalmatch.combine(unit_vectors([1, 0]), unit_vectors([0, 1]))
+    assert combined == pytest.approx(np.array([[2**-0.5, 2**-0.5]]))
+
 
 def test_search_in_catalogue():
     results = dorsalmatch.search(

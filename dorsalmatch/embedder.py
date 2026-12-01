@@ -12,6 +12,7 @@ import torch
 import torch.nn.functional as F
 from PIL import Image
 
+from dorsalmatch.match import combine
 from dorsalmatch.models import MODELS
 
 
@@ -36,12 +37,19 @@ class Embedder:
         self.device = pick_device()
         self.network = build_network().to(self.device).eval()
 
-    # Vecteurs de norme 1 : cosinus = produit scalaire
-    @torch.no_grad()
+    # Vecteurs de norme 1 : cosinus = produit scalaire.
+    # Moyenne de la photo et de son miroir.
     def embed(
         self, images: list[str | Path | Image.Image], batch_size: int = 8
     ) -> np.ndarray:
-        batches = []
+        return combine(*self.embed_views(images, batch_size))
+
+    # La photo et son miroir, séparément, chacun de norme 1
+    @torch.no_grad()
+    def embed_views(
+        self, images: list[str | Path | Image.Image], batch_size: int = 8
+    ) -> tuple[np.ndarray, np.ndarray]:
+        plains, mirrors = [], []
         for start in range(0, len(images), batch_size):
             # Sans rotation EXIF
             opened = [
@@ -51,9 +59,9 @@ class Embedder:
             tensors = torch.stack(
                 [self.preprocessing(image.convert("RGB")) for image in opened]
             ).to(self.device)
-            # Moyenne de la photo et de son miroir
-            plain = F.normalize(self.network(tensors).float(), dim=1)
-            mirrored = F.normalize(self.network(tensors.flip(-1)).float(), dim=1)
-            batches.append(F.normalize(plain + mirrored, dim=1).cpu())
+            plains.append(F.normalize(self.network(tensors).float(), dim=1).cpu())
+            mirrors.append(
+                F.normalize(self.network(tensors.flip(-1)).float(), dim=1).cpu()
+            )
 
-        return torch.cat(batches).numpy()
+        return torch.cat(plains).numpy(), torch.cat(mirrors).numpy()

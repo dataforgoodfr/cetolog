@@ -6,6 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
+from dorsalmatch import combine
+
 # CONSTANTES
 DATA = Path("data")
 KINDS = ("catalogue", "historique", "best_of")
@@ -30,28 +32,45 @@ def read_photos(manifest: Path, kind: str, data: Path) -> list[dict]:
     return kept
 
 
-# 2. Les empreintes d'une livraison
+# 2. Chaque photo vue comme une droite, puis comme une gauche.
+# Une gauche retournée devient une droite, et inversement.
+# Sans côté : la photo est rangée comme une droite.
+def orient(
+    plain: np.ndarray, mirrored: np.ndarray, sides: list[str]
+) -> tuple[np.ndarray, np.ndarray]:
+    is_left = np.array([side == "G" for side in sides])[:, None]
+    return np.where(is_left, mirrored, plain), np.where(is_left, plain, mirrored)
+
+
+# 3. Les empreintes d'une livraison : D_<model>.npy, G_<model>.npy, puis <model>.npy
 def embed_delivery(embedder, model: str, manifest: Path, kind: str, data: Path) -> None:
     output = data / "derived" / "embeddings" / kind / manifest.stem
-    embeddings_file = output / f"{model}.npy"
-    if embeddings_file.exists():
-        print(f"{kind}/{manifest.stem} : {model} déjà calculé")
-        return
+    right_file, left_file = output / f"D_{model}.npy", output / f"G_{model}.npy"
+    combined_file = output / f"{model}.npy"
 
-    rows = read_photos(manifest, kind, data)
-    print(f"{kind}/{manifest.stem} : {len(rows)} photos avec {model}", flush=True)
-    embeddings = embedder.embed([row["chemin"] for row in rows])
+    if right_file.exists() and left_file.exists():
+        print(f"{kind}/{manifest.stem} : {model} déjà calculé par côté")
+    else:
+        rows = read_photos(manifest, kind, data)
+        print(f"{kind}/{manifest.stem} : {len(rows)} photos avec {model}", flush=True)
+        plain, mirrored = embedder.embed_views([row["chemin"] for row in rows])
+        right, left = orient(plain, mirrored, [row["cote"] for row in rows])
 
-    # Empreintes en dernier : un calcul coupé est refait
-    output.mkdir(parents=True, exist_ok=True)
-    with open(output / "photos.csv", "w", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(file, fieldnames=COLUMNS, extrasaction="ignore")
-        writer.writeheader()
-        writer.writerows(rows)
-    np.save(embeddings_file, embeddings)
+        # Empreintes en dernier : un calcul coupé est refait
+        output.mkdir(parents=True, exist_ok=True)
+        with open(output / "photos.csv", "w", newline="", encoding="utf-8") as file:
+            writer = csv.DictWriter(file, fieldnames=COLUMNS, extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(rows)
+        np.save(right_file, right)
+        np.save(left_file, left)
+
+    # Jamais écrasé : celui déjà utilisé par la démo reste en place
+    if not combined_file.exists():
+        np.save(combined_file, combine(np.load(right_file), np.load(left_file)))
 
 
-# 3. Toutes les livraisons, modèle par modèle
+# 4. Toutes les livraisons, modèle par modèle
 def run(
     models: list[str] = MODELS, data: Path = DATA, kinds: tuple[str, ...] = KINDS
 ) -> None:
@@ -66,7 +85,7 @@ def run(
                 embed_delivery(embedder, model, manifest, kind, data)
 
 
-# 4. La ligne de commande
+# 5. La ligne de commande
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Calcule les empreintes des photos, modèle par modèle."

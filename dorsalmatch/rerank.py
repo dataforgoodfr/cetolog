@@ -86,6 +86,20 @@ def local_score(matcher, query_path, side, individual, catalogue, catalogue_path
         default=0,
     )
 
+# ---------------------------------------------------------
+# Fonctions de re-ranking
+
+def _rank_result(result, top, scores, extra=None):
+    order = np.argsort(-np.asarray(scores), kind="stable")
+    ranked = []
+    for i in order:
+        candidate = {**top[i], **(extra[i] if extra else {})}
+        candidate["fusion_score"] = float(scores[i])
+        ranked.append(candidate)
+    labels = [candidate["individu"] for candidate in ranked]
+    rank = labels.index(result["individu"]) + 1 if result["individu"] in labels else None
+    return {**result, "candidats": ranked, "rang": rank, "rang_avant": result["rang"]}
+
 
 # Rerank les k-meilleurs candidats d'une requête selon le score local
 def rerank(result, matcher, history, catalogue, query_path, catalogue_path, k=10, **kw):
@@ -93,20 +107,55 @@ def rerank(result, matcher, history, catalogue, query_path, catalogue_path, k=10
     path = query_path(query)
     top = result["candidats"][:k]
     scores = [
-        local_score(
-            matcher, path, query["cote"], c["individu"], catalogue, catalogue_path, **kw
-        )
-        for c in top
+        local_score(matcher, path, query["cote"], candidate["individu"],
+                    catalogue, catalogue_path, **kw)
+        for candidate in top
     ]
-    # order = np.argsort(scores, kind="stable")[::-1] # inverse l'ordre des candidats au meme rang  # noqa: E501
-    order = np.argsort(-np.array(scores), kind="stable")  # garde l'ordre de l'embedding
-    ranked = [{**top[i], "matches": scores[i]} for i in order]
-    labels = [c["individu"] for c in ranked]
-    rank = (
-        labels.index(result["individu"]) + 1 if result["individu"] in labels else None
-    )
-    return {**result, "candidats": ranked, "rang": rank, "rang_avant": result["rang"]}
+    return _rank_result(result, top, scores, [{"matches": score} for score in scores])
 
+
+# ---------------------------------------------------------
+# Fonctions de re-ranking pour la fusion
+
+# Combine des scores déjà comparables avec le poids global w
+def fuse(global_scores, local_scores, w=0.5):
+    if not 0 <= w <= 1:
+        raise ValueError("w doit être compris entre 0 et 1")
+    return w * np.asarray(global_scores) + (1 - w) * np.asarray(local_scores)
+    # return np.asarray(global_scores) + w * np.asarray(local_scores) # score NON calibré
+
+
+# Rerank les k-meilleurs candidats d'une requête selon le score local+global
+def rerank_fused(
+    result, matcher, history, catalogue, query_path, catalogue_path,
+    calib_global, calib_local, w=0.5, k=10, **kw
+):
+    """Calibre les scores global/local, les fusionne et reclasse les top-k."""
+    query = history[result["lines"][0]]
+    path = query_path(query)
+    top = result["candidats"][:k]
+    global_scores = np.asarray([candidate["score"] for candidate in top], dtype=float)
+    local_scores = np.asarray([
+        local_score(matcher, path, query["cote"], candidate["individu"],
+                    catalogue, catalogue_path, **kw)
+        for candidate in top
+    ], dtype=float)
+    calibrated_global = np.asarray(calib_global(global_scores), dtype=float)
+    calibrated_local = np.asarray(calib_local(local_scores), dtype=float)
+    scores = fuse(calibrated_global, calibrated_local, w)
+    extra = [
+        {
+            "matches": float(local_scores[i]),
+            "score_global_calibrated": float(calibrated_global[i]),
+            "score_local_calibrated": float(calibrated_local[i]),
+        }
+        for i in range(len(top))
+    ]
+    return _rank_result(result, top, scores, extra)
+
+
+# ---------------------------------------------------------
+# Comparaison/resultats
 
 # Applique rerank() à une liste de résultats
 def rerank_all(
@@ -127,5 +176,5 @@ def rank_changes(reranked):
     return {
         "mieux": int(np.sum(new < old)),
         "egal": int(np.sum(new == old)),
-        "moins_bien": int(np.sum(new > old)),
+        "moins_bien": int(np.sum(new > old))
     }

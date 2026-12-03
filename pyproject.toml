@@ -22,8 +22,11 @@ dev = [
     "scikit-learn>=1.5",
 ]
 ml = [
+    "boto3>=1.43.123",
     "huggingface-hub>=0.30",
+    "mlflow>=3.11.1",
     "numpy>=2.0",
+    "pillow>=11.0.0",
     "pyyaml>=6.0",
     "safetensors>=0.4",
     "scikit-learn>=1.5",

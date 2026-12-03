@@ -130,7 +130,7 @@ jobs:
         with:
           node-version: 24
       - run: npm install -g clever-tools@5.4.0
-      - run: clever link "$CLEVER_APP_ID_MLFLOW_TRACKING"
+      - run: echo $CLEVER_APP_ID_MLFLOW_TRACKING && clever link "$CLEVER_APP_ID_MLFLOW_TRACKING"
         env:
           CLEVER_APP_ID_MLFLOW_TRACKING: ${{ secrets.CLEVER_APP_ID_MLFLOW_TRACKING }}
       - run: clever deploy --force

@@ -59,9 +59,7 @@ def configure_tracking(tracking_uri: str) -> None:
             "MLFLOW_TRACKING_URI is required (MLflow tracking server URL)."
         )
     if tracking_uri.startswith("file:"):
-        raise RuntimeError(
-            "Refusing file:// tracking URI; use a tracking server."
-        )
+        raise RuntimeError("Refusing file:// tracking URI; use a tracking server.")
     mlflow.set_tracking_uri(tracking_uri)
 
 
@@ -115,8 +113,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """
     parser = argparse.ArgumentParser(
         description=(
-            "Register cetolog-embedder on a tracking server "
-            "(proxied artifacts)."
+            "Register cetolog-embedder on a tracking server (proxied artifacts)."
         )
     )
     parser.add_argument(

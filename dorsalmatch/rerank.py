@@ -64,7 +64,7 @@ def inliers(points_a, points_b, method="none", threshold=5.0):
         if method == "homography":
             _, mask = cv2.findHomography(a, b, cv2.RANSAC, threshold)
         elif method == "affine":
-            _, mask = cv2.estimateAffinePartial2D(a, b, ransacReprojThreshold=threshold)
+            _, mask = cv2.estimateAffinePartial2D(a, b, ransacReprojThreshold=threshold) # cv2.estimateAffinePartial2D` contraint une similitude, pas une affine complète
         else:
             _, mask = cv2.findFundamentalMat(
                 a, b, cv2.FM_RANSAC, threshold, 0.999, 10000

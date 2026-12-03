@@ -1,0 +1,4 @@
+# Clever Python runtime for cetolog-mlflow-tracking (not Docker).
+# Keep aligned with the `ml` dependency group in pyproject.toml.
+boto3>=1.43.123
+mlflow>=2.20

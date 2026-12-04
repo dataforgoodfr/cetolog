@@ -29,15 +29,19 @@ export AWS_RESPONSE_CHECKSUM_VALIDATION="${AWS_RESPONSE_CHECKSUM_VALIDATION:-whe
 
 PORT="${PORT:-5000}"
 
+# Tracking does not need GenAI server jobs; with them enabled (MLflow 3.18
+# default) the Huey runner can exit and the parent terminates uvicorn
+# immediately after bind.
+export MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false
+
 # MLflow 3.x defaults to localhost-only Host/CORS checks; Clever nginx
-# proxies with *.cleverapps.io. Default is 4 uvicorn workers — too heavy
-# (and unsafe with SQLite) on a small Clever instance.
+# proxies with *.cleverapps.io.
 exec mlflow server \
   --host 0.0.0.0 \
   --port "${PORT}" \
   --workers 1 \
-  --allowed-hosts "*" \
-  --cors-allowed-origins "*" \
+  --allowed-hosts "*.cleverapps.io,localhost:*" \
+  --cors-allowed-origins "https://*.cleverapps.io" \
   --backend-store-uri "sqlite:///${DATA_DIR}/mlflow.db" \
   --artifacts-destination "s3://${S3_BUCKET}/mlflow" \
   --serve-artifacts

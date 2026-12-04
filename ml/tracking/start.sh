@@ -29,9 +29,13 @@ export AWS_RESPONSE_CHECKSUM_VALIDATION="${AWS_RESPONSE_CHECKSUM_VALIDATION:-whe
 
 PORT="${PORT:-5000}"
 
+# MLflow 3.x defaults to localhost-only Host/CORS checks; Clever nginx
+# proxies with *.cleverapps.io.
 exec mlflow server \
   --host 0.0.0.0 \
   --port "${PORT}" \
+  --allowed-hosts "*.cleverapps.io,localhost:*" \
+  --cors-allowed-origins "https://*.cleverapps.io" \
   --backend-store-uri "sqlite:///${DATA_DIR}/mlflow.db" \
   --artifacts-destination "s3://${S3_BUCKET}/mlflow" \
   --serve-artifacts

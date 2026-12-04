@@ -34,13 +34,15 @@ PORT="${PORT:-5000}"
 # immediately after bind.
 export MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false
 
-# MLflow 3.x defaults to localhost-only Host/CORS checks; Clever nginx
-# proxies with *.cleverapps.io.
+# MLflow 3.x defaults to localhost-only Host/CORS checks. Clever nginx
+# proxies public traffic as *.cleverapps.io; health probes use
+# 127.0.0.1:<nginx> and private 10.x hosts — without those, MLflow
+# returns 403 and Clever marks the instance unhealthy.
 exec mlflow server \
   --host 0.0.0.0 \
   --port "${PORT}" \
   --workers 1 \
-  --allowed-hosts "*.cleverapps.io,localhost:*" \
+  --allowed-hosts "*.cleverapps.io,localhost:*,127.0.0.1:*,10.*:*" \
   --cors-allowed-origins "https://*.cleverapps.io" \
   --backend-store-uri "sqlite:///${DATA_DIR}/mlflow.db" \
   --artifacts-destination "s3://${S3_BUCKET}/mlflow" \

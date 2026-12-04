@@ -3,7 +3,9 @@ name: ci
 on:
   pull_request:
   push:
-    branches: [main]
+    # TEMP: all branches so ML deploys can run off main for testing.
+    # Revert to `branches: [main]` when ML deploys go back to main-only.
+    branches: ["**"]
 
 permissions:
   contents: read
@@ -107,4 +109,60 @@ jobs:
       - run: clever link "$CLEVER_APP_ID_FRONTEND"
         env:
           CLEVER_APP_ID_FRONTEND: ${{ secrets.CLEVER_APP_ID_FRONTEND }}
+      - run: clever deploy --force
+
+  # MLflow Tracking Server (Python + FS Bucket) : voir docs/ml_ci
+  deploy-mlflow-tracking:
+    needs: [pre-commit]
+    # TEMP: any branch for testing; restore `&& github.ref == 'refs/heads/main'`.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: deploy-mlflow-tracking
+    env:
+      CLEVER_TOKEN: ${{ secrets.CLEVER_TOKEN }}
+      CLEVER_SECRET: ${{ secrets.CLEVER_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g clever-tools@5.4.0
+      - run: echo $CLEVER_APP_ID_MLFLOW_TRACKING && clever link "$CLEVER_APP_ID_MLFLOW_TRACKING"
+        env:
+          CLEVER_APP_ID_MLFLOW_TRACKING: ${{ secrets.CLEVER_APP_ID_MLFLOW_TRACKING }}
+      - run: clever deploy --force
+
+  # MLflow Model Serving (Docker cetolog-ml) : voir docs/ml_ci
+  build-ml:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f ml/Dockerfile -t cetolog-ml .
+
+  deploy-ml:
+    needs: [pre-commit, tests, build-ml]
+    # TEMP: any branch for testing; restore `&& github.ref == 'refs/heads/main'`.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: deploy-ml
+    env:
+      CLEVER_TOKEN: ${{ secrets.CLEVER_TOKEN }}
+      CLEVER_SECRET: ${{ secrets.CLEVER_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          # clever-tools 5.x demande Node 24 ou plus
+          node-version: 24
+      - run: npm install -g clever-tools@5.4.0
+      - run: clever link "$CLEVER_APP_ID_ML"
+        env:
+          CLEVER_APP_ID_ML: ${{ secrets.CLEVER_APP_ID_ML }}
       - run: clever deploy --force

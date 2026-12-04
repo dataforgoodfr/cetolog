@@ -22,8 +22,11 @@ dev = [
     "scikit-learn>=1.5",
 ]
 ml = [
+    "boto3>=1.43.123",
     "huggingface-hub>=0.30",
+    "mlflow>=3.11.1",
     "numpy>=2.0",
+    "pillow>=11.0.0",
     "pyyaml>=6.0",
     "safetensors>=0.4",
     "scikit-learn>=1.5",
@@ -59,6 +62,16 @@ db = [
 
 [tool.uv]
 default-groups = ["dev", "pipeline"]
+
+# Clever (Linux) installs CUDA torch from PyPI by default; pin CPU wheels.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+torchvision = [{ index = "pytorch-cpu" }]
 
 [tool.ruff]
 line-length = 88

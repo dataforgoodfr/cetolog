@@ -136,17 +136,36 @@ jobs:
       - run: clever deploy --force
 
   # MLflow Model Serving (Docker cetolog-ml) : voir docs/ml_ci
+  # Clever reconstruit l'image à chaque commit : le build Docker et
+  # deploy-ml ne partent que si le Dockerfile ou ses dépendances changent.
   build-ml:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      image: ${{ steps.changes.outputs.ml_image }}
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -f ml/Dockerfile -t cetolog-ml .
+      - uses: dorny/paths-filter@v4
+        id: changes
+        with:
+          # Sur un push, compare au commit précédent de la même branche.
+          # Ignoré pour pull_request : le filtre utilise la base de la PR.
+          base: ${{ github.ref }}
+          filters: |
+            ml_image:
+              - ml/Dockerfile
+              - uv.lock
+              - pyproject.toml
+      - if: steps.changes.outputs.ml_image == 'true'
+        run: docker build -f ml/Dockerfile -t cetolog-ml .
 
   deploy-ml:
     needs: [pre-commit, tests, build-ml]
     # TEMP: any branch for testing; restore `&& github.ref == 'refs/heads/main'`.
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && needs.build-ml.outputs.image == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency: deploy-ml

@@ -2,7 +2,7 @@
 # Clever app cetolog-ml : CC_DOCKERFILE=ml/Dockerfile
 #
 # Variables Clever (console) :
-#   MODEL_URI=models:/cetolog-embedder@production
+#   MODEL_URI=models:/embedder@production
 #   MLFLOW_TRACKING_URI=https://app-….cleverapps.io
 #   MLFLOW_TRACKING_USERNAME / MLFLOW_TRACKING_PASSWORD
 #     si le tracking a CC_HTTP_BASIC_AUTH
@@ -25,7 +25,7 @@ RUN uv sync --frozen --no-install-project --no-default-groups --group ml
 # Port attendu par Clever Cloud (HTTP sur 8080).
 # --env-manager local : le venv image porte déjà le groupe ml.
 ENV PATH="/app/.venv/bin:$PATH" \
-    MODEL_URI="models:/cetolog-embedder@production" \
+    MODEL_URI="models:/embedder@production" \
     HF_HOME=/tmp/huggingface \
     PORT=8080
 EXPOSE 8080

@@ -36,7 +36,7 @@ from ml.pyfunc import CetaceaNetEmbedderModel, model_signature
 from pipeline.storage import load_env
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-REGISTERED_MODEL_NAME = "cetolog-embedder"
+REGISTERED_MODEL_NAME = "embedder"
 PRODUCTION_ALIAS = "production"
 ARTIFACT_NAME = "embedder"
 
@@ -111,7 +111,7 @@ def promote_version(version: str) -> None:
     ----------
     version : str
         Registered model version to serve via
-        ``models:/cetolog-embedder@production``.
+        ``models:/embedder@production``.
     """
     MlflowClient().set_registered_model_alias(
         name=REGISTERED_MODEL_NAME,
@@ -134,9 +134,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         Parsed options.
     """
     parser = argparse.ArgumentParser(
-        description=(
-            "Register cetolog-embedder on a tracking server (proxied artifacts)."
-        )
+        description=("Register embedder on a tracking server (proxied artifacts).")
     )
     parser.add_argument(
         "--tracking-uri",

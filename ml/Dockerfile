@@ -20,9 +20,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY pyproject.toml uv.lock ./
-# Cache BuildKit : un lockfile modifié ne retélécharge pas les wheels déjà vues.
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-install-project --no-default-groups --group ml
+RUN uv sync --frozen --no-install-project --no-default-groups --group ml
 
 # Port attendu par Clever Cloud (HTTP sur 8080).
 # --env-manager local : le venv image porte déjà le groupe ml.

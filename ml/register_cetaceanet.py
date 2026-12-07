@@ -16,6 +16,10 @@ Environment (see ``.env.example``)::
 Register::
 
     uv run --group ml python -m ml.register_cetaceanet
+
+Promote the new version to ``@production`` (for ``cetolog-ml``)::
+
+    uv run --group ml python -m ml.register_cetaceanet --promote
 """
 
 from __future__ import annotations
@@ -25,6 +29,7 @@ import os
 from pathlib import Path
 
 import mlflow
+from mlflow import MlflowClient
 from mlflow.pyfunc import log_model
 
 from ml.pyfunc import CetaceaNetEmbedderModel, model_signature
@@ -32,6 +37,7 @@ from pipeline.storage import load_env
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REGISTERED_MODEL_NAME = "cetolog-embedder"
+PRODUCTION_ALIAS = "production"
 ARTIFACT_NAME = "embedder"
 
 
@@ -98,6 +104,22 @@ def register_new_version() -> str:
     return str(version)
 
 
+def promote_version(version: str) -> None:
+    """Point the ``production`` alias at a registered model version.
+
+    Parameters
+    ----------
+    version : str
+        Registered model version to serve via
+        ``models:/cetolog-embedder@production``.
+    """
+    MlflowClient().set_registered_model_alias(
+        name=REGISTERED_MODEL_NAME,
+        alias=PRODUCTION_ALIAS,
+        version=version,
+    )
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse CLI arguments for model registration.
 
@@ -127,11 +149,19 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=REPO_ROOT / ".env",
         help="Path to .env with MLFLOW_TRACKING_URI",
     )
+    parser.add_argument(
+        "--promote",
+        action="store_true",
+        help=(
+            f"Set alias @{PRODUCTION_ALIAS} on the new version "
+            f"(models:/{REGISTERED_MODEL_NAME}@{PRODUCTION_ALIAS})"
+        ),
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Register the model and print its URI.
+    """Register the model and optionally promote it to production.
 
     Parameters
     ----------
@@ -152,6 +182,10 @@ def main(argv: list[str] | None = None) -> None:
     version = register_new_version()
     uri = f"models:/{REGISTERED_MODEL_NAME}/{version}"
     print(f"registered {REGISTERED_MODEL_NAME} version {version} as {uri}")
+    if args.promote:
+        promote_version(version)
+        alias_uri = f"models:/{REGISTERED_MODEL_NAME}@{PRODUCTION_ALIAS}"
+        print(f"promoted {REGISTERED_MODEL_NAME} version {version} to {alias_uri}")
     print(f"tracking_uri={tracking_uri}")
 
 

@@ -3,9 +3,7 @@ name: ci
 on:
   pull_request:
   push:
-    # TEMP: all branches so ML deploys can run off main for testing.
-    # Revert to `branches: [main]` when ML deploys go back to main-only.
-    branches: ["**"]
+    branches: [main]
 
 permissions:
   contents: read
@@ -114,8 +112,7 @@ jobs:
   # MLflow Tracking Server (Python + FS Bucket) : voir docs/ml_ci
   deploy-mlflow-tracking:
     needs: [pre-commit]
-    # TEMP: any branch for testing; restore `&& github.ref == 'refs/heads/main'`.
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency: deploy-mlflow-tracking
@@ -130,7 +127,7 @@ jobs:
         with:
           node-version: 24
       - run: npm install -g clever-tools@5.4.0
-      - run: echo $CLEVER_APP_ID_MLFLOW_TRACKING && clever link "$CLEVER_APP_ID_MLFLOW_TRACKING"
+      - run: clever link "$CLEVER_APP_ID_MLFLOW_TRACKING"
         env:
           CLEVER_APP_ID_MLFLOW_TRACKING: ${{ secrets.CLEVER_APP_ID_MLFLOW_TRACKING }}
       - run: clever deploy --force
@@ -164,8 +161,7 @@ jobs:
 
   deploy-ml:
     needs: [pre-commit, tests, build-ml]
-    # TEMP: any branch for testing; restore `&& github.ref == 'refs/heads/main'`.
-    if: github.event_name == 'push' && needs.build-ml.outputs.image == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build-ml.outputs.image == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency: deploy-ml

@@ -44,6 +44,15 @@ Les variables d'environnement suivantes doivent être ajoutées à `cetolog-mlfl
 | `S3_ENDPOINT_URL`, `S3_REGION`, `S3_BUCKET` | Correspondant au cellar `cetolog-s3-dev` et au bucket `mlflow` |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Correspondant au cellar `cetolog-s3-dev` |
 
+Dépendances : groupe uv `mlflow-tracking` dans `pyproject.toml` (pas le
+groupe `ml`, qui tire aussi torch). Clever installe encore
+[`requirements.txt`](../../ml/tracking/requirements.txt) en mode pip ;
+le régénérer après un changement de lock / du groupe :
+
+```bash
+bash ml/tracking/export_requirements.sh
+```
+
 ### Enregistrer et promouvoir
 
 Avec `MLFLOW_TRACKING_URI` dans `.env`:

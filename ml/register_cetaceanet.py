@@ -32,7 +32,7 @@ import mlflow
 from mlflow import MlflowClient
 from mlflow.pyfunc import log_model
 
-from ml.pyfunc import CetaceaNetEmbedderModel, model_signature
+from ml.pyfunc import EMBEDDING_DIM, CetaceaNetEmbedderModel, model_signature
 from pipeline.storage import load_env
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -91,7 +91,7 @@ def register_new_version() -> str:
             registered_model_name=REGISTERED_MODEL_NAME,
             metadata={
                 "backbone": "cetaceanet",
-                "embedding_dim": 688,
+                "embedding_dim": EMBEDDING_DIM,
                 "preprocess": "imagenet@768+mirror_tta",
                 "artifact_store": "tracking-proxy",
             },

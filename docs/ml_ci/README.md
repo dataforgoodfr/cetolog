@@ -140,10 +140,12 @@ avec la ligne correspondante de `derived/embeddings/.../cetaceanet.npy`.
 Script dédié (recommandé ; utilise `data/` s’il est présent) :
 
 ```bash
+# Smoke minimal (1 image) + parity npy
 CETOLOG_ML_URL="https://app-5ccd58b9-d13c-4ce7-9035-2dcb120ccd7b.cleverapps.io" \
-  uv run --group ml python -m ml.smoke_live
-# autre ligne du best_of : ... python -m ml.smoke_live --index 133
-# sans data/ locale : fallback synthétique ml/fixtures/smoke.jpg
+  uv run --group ml python -m ml.stress_live --total 1 --batch-size 1 --order index
+
+# Stress (100 images, chunks sous le timeout gateway ~60s)
+uv run --group ml python -m ml.stress_live --total 100 --batch-size 20
 ```
 
-Smoke live vérifié avec une photo `best_of` + parity `npy`.
+Live vérifié : ping + invocations (`best_of`) + parity `npy`.

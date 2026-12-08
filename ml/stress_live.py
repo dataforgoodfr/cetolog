@@ -1,14 +1,16 @@
-"""Batch stress against live ``cetolog-ml`` ``POST /invocations``.
+"""Live HTTP checks against ``cetolog-ml`` (``/ping``, ``/invocations``).
 
-Sends curated photos and prints latency / throughput. Clever's HTTP
-gateway times out around **60s**, so a single 100-image call usually
-fails; use chunked requests instead::
+Minimal smoke (one curated photo + npy parity)::
 
     CETOLOG_ML_URL=https://app-….cleverapps.io \\
-      uv run --group ml python -m ml.stress_live --total 100 --batch-size 16
+      uv run --group ml python -m ml.stress_live --total 1 --batch-size 1
 
-By default picks the smallest files from the best_of delivery (keeps
-payloads smaller). Use ``--order index`` for CSV order.
+Chunked stress (Clever gateway ~60s; avoid one huge POST)::
+
+    uv run --group ml python -m ml.stress_live --total 100 --batch-size 20
+
+By default picks the smallest files from the best_of delivery. Use
+``--order index`` for CSV order.
 """
 
 from __future__ import annotations
@@ -28,11 +30,6 @@ os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 import numpy as np
 
 from ml.pyfunc import EMBEDDING_DIM, IMAGE_COLUMN
-from ml.smoke_live import (
-    PARITY_COSINE_MIN,
-    auth_header,
-    embeddings_from_response,
-)
 from pipeline.storage import load_env
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -44,6 +41,81 @@ DEFAULT_LOCAL_DELIVERY = (
     / "best_of"
     / "2026-11-06_bestof_20230307_sete"
 )
+PARITY_COSINE_MIN = 0.999
+
+
+def auth_header(user: str | None, password: str | None) -> dict[str, str]:
+    """Build an optional Basic Auth header.
+
+    Parameters
+    ----------
+    user : str or None
+        HTTP basic username.
+    password : str or None
+        HTTP basic password.
+
+    Returns
+    -------
+    dict of str
+        Empty dict, or ``Authorization`` header for basic auth.
+    """
+    if not user:
+        return {}
+    token = base64.b64encode(f"{user}:{password or ''}".encode()).decode()
+    return {"Authorization": f"Basic {token}"}
+
+
+def embeddings_from_response(payload: object) -> np.ndarray:
+    """Extract the embedding matrix from an ``/invocations`` JSON body.
+
+    Parameters
+    ----------
+    payload : object
+        Decoded JSON response from MLflow serving.
+
+    Returns
+    -------
+    numpy.ndarray
+        Float array of shape ``(n, EMBEDDING_DIM)``.
+
+    Raises
+    ------
+    ValueError
+        If the payload shape is not recognized.
+    """
+    if isinstance(payload, list):
+        return np.asarray(payload, dtype=np.float32)
+    if isinstance(payload, dict):
+        if "predictions" in payload:
+            return np.asarray(payload["predictions"], dtype=np.float32)
+        if "embeddings" in payload:
+            return np.asarray(payload["embeddings"], dtype=np.float32)
+    raise ValueError(f"Unrecognized /invocations payload: {type(payload)!r}")
+
+
+def assert_ping(base_url: str, headers: dict[str, str]) -> None:
+    """Assert ``GET /ping`` returns HTTP 200.
+
+    Parameters
+    ----------
+    base_url : str
+        Clever app origin without trailing slash.
+    headers : dict of str
+        Auth and other request headers.
+    """
+    request = urllib.request.Request(
+        f"{base_url}/ping",
+        headers=headers,
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30.0) as response:
+            status = response.getcode()
+    except urllib.error.HTTPError as exc:
+        raise SystemExit(f"GET /ping failed: HTTP {exc.code}") from exc
+    if status != 200:
+        raise SystemExit(f"GET /ping failed: HTTP {status}")
+    print("ping ok HTTP 200", flush=True)
 
 
 def load_batch(
@@ -331,6 +403,7 @@ def main(argv: list[str] | None = None) -> None:
         args.user or os.environ.get("CETOLOG_ML_USER"),
         args.password or os.environ.get("CETOLOG_ML_PASSWORD"),
     )
+    assert_ping(base_url, headers)
 
     remotes: list[np.ndarray] = []
     wall_started = time.perf_counter()

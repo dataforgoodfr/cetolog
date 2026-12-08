@@ -21,6 +21,7 @@ même organisation que `cetolog-web`. Entrypoint :
 | Métadonnées (SQLite) | FS Bucket monté en `mlflow-data/` → `mlflow.db` |
 | Artefacts | Cellar `cetolog-s3-dev` pour l'instant, `s3://mlflow` via `--serve-artifacts` |
 | Instances | **1 seule** (verrous SQLite locaux au processus) |
+| CI | `deploy-mlflow-tracking` seulement si `ml/tracking/**` ou `.github/workflows/ci.yaml` change |
 
 ### Setup sur la console 
 
@@ -51,7 +52,7 @@ Avec `MLFLOW_TRACKING_URI` dans `.env`:
 uv run --group ml python -m ml.register_cetaceanet
 ```
 
-Permet d'enregister une nouvelle version de `embedder` uniquement. Pour la pointer en `@production` (ce que lit `cetolog-ml`):
+Permet d'enregistrer une nouvelle version de `embedder` uniquement. Pour la pointer en `@production` (ce que lit `cetolog-ml`):
 
 ```bash
 uv run --group ml python -m ml.register_cetaceanet --promote

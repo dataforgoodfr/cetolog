@@ -45,5 +45,5 @@ exec mlflow server \
   --allowed-hosts "*.cleverapps.io,localhost:*,127.0.0.1:*,10.*:*" \
   --cors-allowed-origins "https://*.cleverapps.io" \
   --backend-store-uri "sqlite:///${DATA_DIR}/mlflow.db" \
-  --artifacts-destination "s3://${S3_BUCKET}/mlflow" \
+  --artifacts-destination "s3://${S3_BUCKET}" \
   --serve-artifacts

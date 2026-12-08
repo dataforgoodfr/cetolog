@@ -110,9 +110,32 @@ jobs:
       - run: clever deploy --force
 
   # MLflow Tracking Server (Python + FS Bucket) : voir docs/ml_ci
+  # Ne redéploie que si le tracking ou ce workflow change (évite de
+  # redémarrer SQLite sur des commits frontend / demo sans rapport).
+  changes-mlflow-tracking:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      tracking: ${{ steps.changes.outputs.mlflow_tracking }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v4
+        id: changes
+        with:
+          # Sur un push, compare au commit précédent de la même branche.
+          # Ignoré pour pull_request : le filtre utilise la base de la PR.
+          base: ${{ github.ref }}
+          filters: |
+            mlflow_tracking:
+              - ml/tracking/**
+              - .github/workflows/ci.yaml
+
   deploy-mlflow-tracking:
-    needs: [pre-commit]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [pre-commit, changes-mlflow-tracking]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes-mlflow-tracking.outputs.tracking == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency: deploy-mlflow-tracking

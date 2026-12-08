@@ -8,37 +8,31 @@ Deux applications Clever distinctes :
 | `cetolog-ml` | Serve `models:/embedder@production` | Docker (`ml/Dockerfile`) |
 
 Le registre et les artefacts passent par le tracking ; le serve ne lit que
-`MLFLOW_TRACKING_URI` et l’alias `@production`.
+`MLFLOW_TRACKING_URI` et `MODEL_URI`.
 
 ## `cetolog-mlflow-tracking`
 
-Application Python (pas Docker : un FS Bucket ne se monte pas sur Docker),
+Application Python qui host le MLflow Tracking Server (pas Docker pour pouvoir monter le FS Bucket qui correspond au [Backend Store](https://mlflow.org/docs/latest/self-hosting/architecture/backend-store/)),
 même organisation que `cetolog-web`. Entrypoint :
 [`ml/tracking/start.sh`](../../ml/tracking/start.sh).
 
 | Concern | Choix |
 |---|---|
 | Métadonnées (SQLite) | FS Bucket monté en `mlflow-data/` → `mlflow.db` |
-| Artefacts | Cellar `s3://cetolog-data/mlflow` via `--serve-artifacts` |
+| Artefacts | Cellar `cetolog-s3-dev` pour l'instant, `s3://mlflow` via `--serve-artifacts` |
 | Instances | **1 seule** (verrous SQLite locaux au processus) |
 
-Redéploiements : la base reste sur le FS Bucket ; les artefacts restent sous
-le préfixe Cellar `mlflow/`. Sauvegardes FS Clever (24h/72h) pour cette
-étape ; Postgres pourra remplacer SQLite plus tard sans renommer l’app.
+### Setup sur la console 
 
-### Console / add-ons
+L'application a été créée directement sur la console:
 
-1. Créer l’app Python `cetolog-mlflow-tracking`, région = celle du FS Bucket.
-2. Créer un FS Bucket, le lier, monter :
+1. Créer l’app Python `cetolog-mlflow-tracking`, zone = celle du FS Bucket. Fixer l’échelle à **1** instance.
+2. Créer un FS Bucket (`mlflow-backend-store`), le lier à l'application, puis le monter en ajoutant la variable d'environnement à l'app:
    - `CC_FS_BUCKET=/mlflow-data:<BUCKET_HOST>`
-   - le dossier `mlflow-data/` ne doit **pas** exister non vide dans le dépôt
-     (cible de montage vide ou absente).
-3. Fixer l’échelle à **1** instance.
-4. Après le premier déploiement : copier l’URL publique
-   `https://app-….cleverapps.io` dans le `.env` local comme
-   `MLFLOW_TRACKING_URI`.
+3. Après le premier déploiement : copier l’URL publique
+   `https://app-….cleverapps.io` (depuis l'onglet `Domain names`) dans le `.env` local comme `MLFLOW_TRACKING_URI` pour pouvoir déployer les modèles.
 
-Variables côté tracking :
+Les variables d'environnement suivantes doivent être ajoutées à `cetolog-mlflow-tracking`:
 
 | Variable | Valeur |
 |---|---|
@@ -46,30 +40,18 @@ Variables côté tracking :
 | `CC_PYTHON_VERSION` | `3.13` |
 | `CC_RUN_COMMAND` | `bash start.sh` (cwd = `CC_APP_FOLDER`, donc `ml/tracking`) |
 | `PORT` | `9000` (NGINX devant `CC_RUN_COMMAND` en mode pip) |
-| `S3_ENDPOINT_URL`, `S3_REGION`, `S3_BUCKET` | Cellar (`cetolog-data`) |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Cellar |
-| `MLFLOW_S3_ENDPOINT_URL` | même valeur que `S3_ENDPOINT_URL` (sinon `start.sh` la dérive) |
-| `AWS_REQUEST_CHECKSUM_CALCULATION` | `when_required` (défaut aussi dans `start.sh`) |
-| `AWS_RESPONSE_CHECKSUM_VALIDATION` | `when_required` |
-| `CC_HTTP_BASIC_AUTH` | `login:password` — **recommandé** ; pas de registre public ouvert |
-
-Les clients (register / serve) n’ont **pas** besoin des secrets Cellar :
-le tracking proxifie les artefacts. Seul `MLFLOW_TRACKING_URI` suffit
-(plus login/password si basic auth).
-
-Secrets GitHub de la CI : `CLEVER_TOKEN`, `CLEVER_SECRET` et
-`CLEVER_APP_ID_MLFLOW_TRACKING` (job `deploy-mlflow-tracking` sur `main`).
+| `S3_ENDPOINT_URL`, `S3_REGION`, `S3_BUCKET` | Correspondant au cellar `cetolog-s3-dev` et au bucket `mlflow` |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Correspondant au cellar `cetolog-s3-dev` |
 
 ### Enregistrer et promouvoir
 
-Avec `MLFLOW_TRACKING_URI` dans `.env` (voir [`.env.example`](../../.env.example)) :
+Avec `MLFLOW_TRACKING_URI` dans `.env`:
 
 ```bash
 uv run --group ml python -m ml.register_cetaceanet
 ```
 
-Nouvelle version de `embedder` uniquement. Pour la pointer en
-`@production` (ce que lit `cetolog-ml`) :
+Permet d'enregister une nouvelle version de `embedder` uniquement. Pour la pointer en `@production` (ce que lit `cetolog-ml`):
 
 ```bash
 uv run --group ml python -m ml.register_cetaceanet --promote
@@ -97,34 +79,24 @@ que lorsque `ml/Dockerfile`, `uv.lock` ou `pyproject.toml` change.
 | Ressource | Ordre de grandeur |
 |---|---|
 | RAM | **~8 Go** (PyTorch CPU + CetaceaNet + TTA) |
-| vCPU | **2–4** |
-| Instances | 1 au départ (scaler plus tard si besoin) |
+| vCPU | **2–4** (mesuré : pic ~3,2 / 6 sur L) |
+| Instances | 1×**L** pour l’instant (scaler plus tard si besoin) |
 
-### Console Clever
+Justificatif et mesures live : [sizing.md](sizing.md).
 
-1. Créer l’app Docker `cetolog-ml` (organisation MIRACETI).
-2. La lier à ce dépôt (même remote que demo / frontend).
-3. Appliquer le dimensionnement ci-dessus ; laisser l’app **always on**.
-4. Après le premier déploiement : noter l’URL publique
-   `https://app-….cleverapps.io` pour les smokes (`CETOLOG_ML_URL`).
+### Setup sur la console
 
-Variables à renseigner dans la console :
+1. Créer l’app Docker `cetolog-ml`.
+2. Choisir la taille `L` et laisser l’app **always on**.
+
+Les variables d'environnement suivantes doivent être ajoutées à `cetolog-ml`:
+
 
 | Variable | Valeur |
 |---|---|
 | `CC_DOCKERFILE` | `ml/Dockerfile` |
 | `MODEL_URI` | `models:/embedder@production` |
 | `MLFLOW_TRACKING_URI` | URL HTTPS de `cetolog-mlflow-tracking` |
-| `MLFLOW_TRACKING_USERNAME` / `MLFLOW_TRACKING_PASSWORD` | Si le tracking a `CC_HTTP_BASIC_AUTH` |
-| `HF_HOME` | optionnel (défaut image : `/tmp/huggingface`) |
-| `CC_HTTP_BASIC_AUTH` | optionnel sur le serve (`login:password`) |
-| `PORT` | laissé à Clever (`8080` dans l’image) |
-
-Pas de secrets Cellar sur cette app : le tracking proxifie les artefacts ;
-les poids CetaceaNet se chargent depuis Hugging Face au démarrage.
-
-Secrets GitHub de la CI : `CLEVER_TOKEN`, `CLEVER_SECRET` et
-`CLEVER_APP_ID_ML` (jobs `build-ml` + `deploy-ml` sur `main`).
 
 ### Endpoints
 
@@ -146,41 +118,32 @@ envoyer des images en base64.
 
 ### Smoke HTTP live (après premier deploy)
 
-Une fois l’URL publique connue, vérifier à la main (ajouter `-u user:password`
-si `CC_HTTP_BASIC_AUTH` est activé sur `cetolog-ml`) :
+Une fois l’URL publique connue:
 
 ```bash
-export CETOLOG_ML_URL="https://app-….cleverapps.io"
+export CETOLOG_ML_URL="https://app-5ccd58b9-d13c-4ce7-9035-2dcb120ccd7b.cleverapps.io"
 
 # 1) Ping → HTTP 200 (modèle chargé)
 curl -fsS "$CETOLOG_ML_URL/ping"
 
-# 2) Invocations avec un JPEG synthétique (pas une photo Miraceti)
-#    → HTTP 200, vecteur de longueur 688, norme L2 ≈ 1.0
-B64=$(base64 < ml/fixtures/smoke.jpg | tr -d '\n')
+# 2) Invocations (photo réelle locale, hors dépôt)
+PHOTO=data/curated/best_of/photos/2026-11-06_bestof_20230307_sete/IND1/D_1_20230307_Sete_CTardy_IMG_4483.jpg
+B64=$(base64 < "$PHOTO" | tr -d '\n')
 curl -fsS -H "Content-Type: application/json" \
   -d "{\"dataframe_records\":[{\"image\":\"$B64\"}]}" \
   "$CETOLOG_ML_URL/invocations"
 ```
 
-Attendu : embedding de longueur **688**, L2 ≈ **1.0**. Optionnel : même
-fixture via `Embedder("cetaceanet")` en local ; cosine similarity remote ↔
-local ≈ **1.0**.
+Attendu : embedding de longueur **688**, L2 ≈ **1.0**, cosine ≈ **1.0**
+avec la ligne correspondante de `derived/embeddings/.../cetaceanet.npy`.
 
-Script dédié (recommandé) :
+Script dédié (recommandé ; utilise `data/` s’il est présent) :
 
 ```bash
-CETOLOG_ML_URL="https://app-….cleverapps.io" \
+CETOLOG_ML_URL="https://app-5ccd58b9-d13c-4ce7-9035-2dcb120ccd7b.cleverapps.io" \
   uv run --group ml python -m ml.smoke_live
+# autre ligne du best_of : ... python -m ml.smoke_live --index 133
+# sans data/ locale : fallback synthétique ml/fixtures/smoke.jpg
 ```
 
-Pas de job CI automatique sur l’URL live pour l’instant ; le smoke manuel
-suffit après le premier deploy réussi.
-
-## Où on en est
-
-**Fait :** runtime tracking (`ml/tracking/`), register via proxy d’artefacts,
-Dockerfile / pyfunc serve (`cetolog-ml`), doc + deploy CI tracking et serve.
-
-**À faire :** smoke HTTP live après le premier deploy de `cetolog-ml`,
-domaine custom pour l’URL de tracking.
+Smoke live vérifié avec une photo `best_of` + parity `npy`.

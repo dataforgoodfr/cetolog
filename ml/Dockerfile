@@ -1,12 +1,10 @@
 # Depuis la racine : docker build -f ml/Dockerfile .
-# Clever app cetolog-ml : CC_DOCKERFILE=ml/Dockerfile
+# Clever app cetolog-ml
 #
 # Variables Clever (console) :
+#   CC_DOCKERFILE=ml/Dockerfile
 #   MODEL_URI=models:/embedder@production
 #   MLFLOW_TRACKING_URI=https://app-….cleverapps.io
-#   MLFLOW_TRACKING_USERNAME / MLFLOW_TRACKING_PASSWORD
-#     si le tracking a CC_HTTP_BASIC_AUTH
-#   HF_HOME optionnel (défaut /tmp/huggingface)
 FROM python:3.13-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.9.7 /uv /bin/uv

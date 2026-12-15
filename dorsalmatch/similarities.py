@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from demo.propositions import NEAR_IDENTICAL, SIDES, latest, load, rank
+from dorsalmatch.propositions import NEAR_IDENTICAL, SIDES, latest, load, rank
 
 # CONSTANTES
 DATA = Path("data")
@@ -165,7 +165,7 @@ def run(data: Path = DATA) -> Path:
     return output
 
 
-# uv run --group notebook python -m pipeline.similarities
+# uv run --group notebook python -m dorsalmatch.similarities
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Trace la distribution des scores sur l'historique, "

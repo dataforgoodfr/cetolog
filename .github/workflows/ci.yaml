@@ -29,7 +29,6 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      # Mêmes versions de uv et de Python que demo/Dockerfile
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.9.7"
@@ -37,37 +36,7 @@ jobs:
           enable-cache: true
       - run: uv run --frozen pytest -q
 
-  build-demo:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - run: docker build -f demo/Dockerfile -t cetolog-demo .
-
-  deploy-demo:
-    needs: [pre-commit, tests, build-demo]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    concurrency: deploy-demo
-    env:
-      CLEVER_TOKEN: ${{ secrets.CLEVER_TOKEN }}
-      CLEVER_SECRET: ${{ secrets.CLEVER_SECRET }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          # clever-tools 5.x demande Node 24 ou plus
-          node-version: 24
-      - run: npm install -g clever-tools@5.4.0
-      - run: clever link "$CLEVER_APP_ID"
-        env:
-          CLEVER_APP_ID: ${{ secrets.CLEVER_APP_ID }}
-      - run: clever deploy --force
-
-  # Le frontend Next.js : mêmes versions de Node et de clever-tools que deploy-demo
+  # Le frontend Next.js : lint, format et build
   build-frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -86,7 +55,7 @@ jobs:
       - run: npm run lint
       - run: npm run build
 
-  # Application Node cetolog-web, qui construit frontend/ (CC_APP_FOLDER) : voir docs/frontend_ci
+  # Application Node cetolog-web, qui construit frontend/ (CC_APP_FOLDER) : voir frontend/README.md
   deploy-frontend:
     needs: [pre-commit, build-frontend]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

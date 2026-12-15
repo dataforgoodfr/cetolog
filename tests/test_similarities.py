@@ -1,6 +1,6 @@
 import pytest
 
-from pipeline.similarities import best_threshold, top_k
+from dorsalmatch.similarities import best_threshold, top_k
 
 
 def test_top_k_and_threshold():

@@ -160,7 +160,7 @@ class Bucket:
         print(f"{len(todo)} fichiers envoyés vers {self.name}")
 
 
-# python -m pipeline.storage check, pull ou push
+# python -m backend.storage check, pull ou push
 if __name__ == "__main__":
     command = sys.argv[1] if len(sys.argv) > 1 else "check"
     bucket = connect()

@@ -1,7 +1,7 @@
 import numpy as np
 from PIL import Image
 
-from pipeline.embeddings import crop_keep_sea, sea_box
+from dorsalmatch.embeddings import crop_keep_sea, sea_box
 
 
 def test_sea_box_adds_margin_and_squares():

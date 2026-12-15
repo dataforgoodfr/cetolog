@@ -3,7 +3,7 @@ import pytest
 from botocore.exceptions import ClientError
 from moto import mock_aws
 
-from pipeline.storage import REQUIRED_VARIABLES, Bucket, connect
+from backend.storage import REQUIRED_VARIABLES, Bucket, connect
 
 
 # Faux bucket S3, en mémoire

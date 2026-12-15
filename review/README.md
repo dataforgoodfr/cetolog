@@ -20,12 +20,12 @@ data/
 
 Sans ces dossiers, le lancement s'arrête sur une `FileNotFoundError`.
 
-**1. Les accès au bucket** : suivre [Accéder aux données](../docs/miraceti_data/acces.md) (fichier `.env`, puis `uv run python -m pipeline.storage check`).
+**1. Les accès au bucket** : voir [le notebook de livraison](../notebooks/data_livraison.ipynb) (fichier `.env`, puis `uv run python -m backend.storage check`).
 
 **2. Récupérer uniquement ce qu'il faut** (environ 3 Go), depuis la racine du dépôt :
 
 ```python
-from pipeline.storage import connect
+from backend.storage import connect
 
 bucket = connect()  # lit .env
 for prefix in (

@@ -23,8 +23,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from demo.propositions import SIDES, TOP, rank
-from pipeline.similarities import findable
+from dorsalmatch.propositions import SIDES, TOP, rank
+from dorsalmatch.similarities import findable
 from review.ranking import CATALOGUE_DELIVERY, HISTORY_DELIVERIES, ranking_outcome
 
 # CONSTANTES
@@ -203,18 +203,24 @@ def dolphin_share(heat, mask) -> float | None:
     return float(heat[mask].sum() / heat.sum() / mask.mean())
 
 
-# Tags gardés d'une reconstruction à l'autre : (requête, tranche) -> tags
-def save_tags(data: Path) -> dict[tuple[str, str], list[str]]:
+# Tags gardés d'une reconstruction à l'autre : (requête, tranche) -> tags.
+# Sert aussi à review.variants, avec son dataset, sa tranche requête et sa sauvegarde.
+def save_tags(
+    data: Path,
+    dataset_name: str = DATASET,
+    query_slice: str = QUERY,
+    backup_path: Path = TAGS_BACKUP,
+) -> dict[tuple[str, str], list[str]]:
     import json
 
     import fiftyone as fo
 
-    if not fo.dataset_exists(DATASET):
+    if not fo.dataset_exists(dataset_name):
         return {}
-    dataset = fo.load_dataset(DATASET)
+    dataset = fo.load_dataset(dataset_name)
     query_of_group = dict(
         zip(
-            *dataset.select_group_slices(QUERY).values(["group.id", "filepath"]),
+            *dataset.select_group_slices(query_slice).values(["group.id", "filepath"]),
             strict=True,
         )
     )
@@ -227,7 +233,7 @@ def save_tags(data: Path) -> dict[tuple[str, str], list[str]]:
             if sample_tags and group_id in query_of_group:
                 tags[(query_of_group[group_id], name)] = sample_tags
     if tags:
-        backup = data / TAGS_BACKUP
+        backup = data / backup_path
         backup.parent.mkdir(parents=True, exist_ok=True)
         backup.write_text(
             json.dumps(

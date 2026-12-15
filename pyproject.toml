@@ -7,11 +7,6 @@ dependencies = [
 ]
 
 [dependency-groups]
-demo = [
-    "gradio>=5",
-    "pandas>=2",
-    "scikit-learn>=1.5",
-]
 dev = [
     "jupyterlab>=4.6.6",
     "moto[s3]>=5.2.5",
@@ -47,7 +42,7 @@ review = [
     # machine (macOS 12) peut toujours installer le groupe review.
     "opencv-python-headless>=4.10,<4.11",
 ]
-pipeline = [
+storage = [
     "boto3>=1.43.123",
     "pillow>=11.0.0",
 ]
@@ -59,7 +54,7 @@ db = [
 ]
 
 [tool.uv]
-default-groups = ["dev", "pipeline"]
+default-groups = ["dev", "storage"]
 
 [tool.ruff]
 line-length = 88

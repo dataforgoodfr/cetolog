@@ -12,14 +12,13 @@ Les photos préparées sont enregistrées dans `data/derived/variantes/`.
 from __future__ import annotations
 
 import argparse
-import json
 import os
 from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
 
-from review.compare import DATA, MODELS, load_mask, score_models
+from review.compare import DATA, MODELS, load_mask, save_tags, score_models
 
 # CONSTANTES
 DATASET = "cetolog_detourage"
@@ -63,7 +62,7 @@ def image_path(data: Path, suffix: str, photo: dict) -> Path:
 # La préparation de chaque variante, comme dans le notebook V2
 def preparations() -> dict:
     from dorsalmatch import Segmenter
-    from pipeline.embeddings import crop_keep_sea
+    from dorsalmatch.embeddings import crop_keep_sea
 
     segmenter = Segmenter()
     return {
@@ -105,46 +104,12 @@ def render_images(entries: Sequence[dict], data: Path) -> None:
             print(f"  {done}/{len(todo)}", flush=True)
 
 
-# Tags gardés d'une reconstruction à l'autre : (requête, tranche) -> tags
-def save_tags(data: Path) -> dict[tuple[str, str], list[str]]:
-    import fiftyone as fo
-
-    if not fo.dataset_exists(DATASET):
-        return {}
-    dataset = fo.load_dataset(DATASET)
-    raw_query = dataset.select_group_slices(slice_name(QUERY, ""))
-    query_of_group = dict(zip(*raw_query.values(["group.id", "filepath"]), strict=True))
-    tags = {}
-    for name in dataset.group_slices:
-        view = dataset.select_group_slices(name)
-        for group_id, sample_tags in zip(
-            *view.values(["group.id", "tags"]), strict=True
-        ):
-            if sample_tags and group_id in query_of_group:
-                tags[(query_of_group[group_id], name)] = sample_tags
-    if tags:
-        backup = data / TAGS_BACKUP
-        backup.parent.mkdir(parents=True, exist_ok=True)
-        backup.write_text(
-            json.dumps(
-                [
-                    {"requete": query, "tranche": name, "tags": sample_tags}
-                    for (query, name), sample_tags in tags.items()
-                ],
-                ensure_ascii=False,
-                indent=1,
-            ),
-            encoding="utf-8",
-        )
-    return tags
-
-
 def build(entries: Sequence[dict], data: Path = DATA, models: Sequence[str] = MODELS):
     """Construit le dataset groupé et ses vues."""
     import fiftyone as fo
     from fiftyone import ViewField as F
 
-    tags = save_tags(data)
+    tags = save_tags(data, DATASET, slice_name(QUERY, ""), TAGS_BACKUP)
     if fo.dataset_exists(DATASET):
         fo.delete_dataset(DATASET)
     dataset = fo.Dataset(DATASET)

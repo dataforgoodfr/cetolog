@@ -247,9 +247,9 @@ def segmenter_settings(pairs: list[str]) -> dict | None:
     return settings or None
 
 
-# uv run --group ml python -m pipeline.embeddings
-# uv run --group ml python -m pipeline.embeddings miewid --kinds catalogue historique
-# uv run --group ml python -m pipeline.embeddings cetaceanet miewid --detoure
+# uv run --group ml python -m dorsalmatch.embeddings
+# uv run --group ml python -m dorsalmatch.embeddings miewid --kinds catalogue historique
+# uv run --group ml python -m dorsalmatch.embeddings cetaceanet miewid --detoure
 # ... --detoure --segmenter crop=false --suffixe _fond_blanc
 # ... --detoure --mer --suffixe _recadre_mer
 if __name__ == "__main__":

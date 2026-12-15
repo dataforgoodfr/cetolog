@@ -1,6 +1,6 @@
 # dorsalmatch
 
-La lib ML de Cétolog. Pour une photo de nageoire dorsale, elle calcule une empreinte et cherche les plus proches. Elle ne connaît ni le bucket ni l'interface : elle reçoit des images et renvoie des vecteurs et des indices.
+La lib ML de Cétolog. Pour une photo de nageoire dorsale, elle calcule une empreinte et cherche les plus proches. Elle ne connaît ni le bucket ni l'interface : elle reçoit des images et renvoie des vecteurs et des indices. Les calculs en lot (`embeddings.py`, `similarities.py`, `explanations.py`) travaillent sur `data/` et se lancent avec `python -m dorsalmatch.<module>`.
 
 La chaîne expliquée avec le schéma, les résultats et les pistes : [docs/cetolog_ml](../docs/cetolog_ml/README.md).
 

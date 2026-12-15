@@ -23,7 +23,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from demo.propositions import SIDES
+from dorsalmatch.propositions import SIDES
 from review.ranking import (
     CATALOGUE_DELIVERY,
     RankingOutcome,
@@ -651,7 +651,7 @@ def main() -> None:
     Reconstruit le dataset FiftyOne et affiche la vue des photos hors
     du top 10.
     """
-    from demo.propositions import load
+    from dorsalmatch.propositions import load
 
     data = Path(__file__).resolve().parents[1] / "data"
     ranking_results, embeddings = score_historical_photos(data)

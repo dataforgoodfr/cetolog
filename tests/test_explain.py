@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from pipeline.explanations import known_pairs
+from dorsalmatch.explanations import known_pairs
 
 
 # Faux modèle : l'empreinte ne regarde que le quart en haut à gauche

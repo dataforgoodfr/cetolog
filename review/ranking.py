@@ -1,7 +1,7 @@
 """Scoring et classification des résultats de classement pour les photos
 d'historique.
 
-Chaque photo trouvable est classée avec `demo.propositions.rank`, puis
+Chaque photo trouvable est classée avec `dorsalmatch.propositions.rank`, puis
 analysée pour déterminer si le vrai dauphin est bien classé (position 1),
 mal classé dans le top, ou hors du top. Une photo déjà présente au
 catalogue (score >= 0.97 sur toutes les photos du même dauphin et du même
@@ -20,8 +20,8 @@ from typing import NamedTuple
 
 import numpy as np
 
-from demo.propositions import DATA, TOP, load, rank
-from pipeline.similarities import findable
+from dorsalmatch.propositions import DATA, TOP, load, rank
+from dorsalmatch.similarities import findable
 
 # Les deux livraisons notées dans le notebook, puis le catalogue.
 HISTORY_DELIVERIES = (

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from pipeline.embeddings import read_photos
+from dorsalmatch.embeddings import read_photos
 
 # CONSTANTES
 DATA = Path("data")
@@ -92,9 +92,9 @@ def run(
     return summary
 
 
-# uv run --group ml python -m pipeline.explanations
-# uv run --group ml python -m pipeline.explanations --pairs 30 --method gradcam
-# uv run --group ml python -m pipeline.explanations --model megadescriptor
+# uv run --group ml python -m dorsalmatch.explanations
+# uv run --group ml python -m dorsalmatch.explanations --pairs 30 --method gradcam
+# uv run --group ml python -m dorsalmatch.explanations --model megadescriptor
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Explique des paires connues de l'historique, "

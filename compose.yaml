@@ -1,0 +1,14 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    ports:
+      # Sans authentification : joignable depuis cette machine seulement
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - huggingface:/cache/huggingface
+
+# Les poids, téléchargés au premier démarrage
+volumes:
+  huggingface:

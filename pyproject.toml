@@ -7,6 +7,12 @@ dependencies = [
 ]
 
 [dependency-groups]
+api = [
+    "fastapi>=0.115",
+    "pillow>=11.0.0",
+    "python-multipart>=0.0.20",
+    "uvicorn>=0.30",
+]
 demo = [
     "gradio>=5",
     "pandas>=2",

@@ -1,0 +1,41 @@
+# L'API et sa base, en local. Depuis la racine du dépôt :
+#   API_KEY=cle-locale docker compose -f backend/api/compose.yaml up -d --build
+#   docker compose -f backend/api/compose.yaml run --rm api \
+#       sh -c "cd backend && alembic upgrade head"
+# Puis charger le catalogue depuis la machine (voir backend/api/README.md).
+# Mot de passe de la base : local seulement, jamais celui de Clever.
+name: cetolog-api
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: cetolog
+      POSTGRES_PASSWORD: cetolog
+      POSTGRES_DB: cetolog
+    ports:
+      - "127.0.0.1:5433:5432"  # 5433 : pas de conflit avec un Postgres local
+    volumes:
+      - base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cetolog -d cetolog"]
+      interval: 2s
+      retries: 15
+
+  api:
+    build:
+      context: ../..
+      dockerfile: backend/api/Dockerfile
+    environment:
+      API_KEY: ${API_KEY:?API_KEY à définir}
+      DATABASE_URL: postgresql://cetolog:cetolog@db:5432/cetolog
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    cpus: 2
+    mem_limit: 1g
+
+volumes:
+  base:

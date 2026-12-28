@@ -35,7 +35,8 @@ jobs:
           version: "0.9.7"
           python-version: "3.13"
           enable-cache: true
-      - run: uv run --frozen pytest -q
+      # --group api : sans lui, tests/test_api.py est sauté (pas de FastAPI)
+      - run: uv run --frozen --group api pytest -q
 
   build-demo:
     runs-on: ubuntu-latest

@@ -20,7 +20,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from demo.propositions import DATA, TOP, load, rank
+from dorsalmatch.propositions import DATA, TOP, load, rank
 from pipeline.similarities import findable
 
 # Les deux livraisons notées dans le notebook, puis le catalogue.

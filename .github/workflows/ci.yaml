@@ -38,36 +38,6 @@ jobs:
       # --group api : sans lui, tests/test_api.py est sauté (pas de FastAPI)
       - run: uv run --frozen --group api pytest -q
 
-  build-demo:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - run: docker build -f demo/Dockerfile -t cetolog-demo .
-
-  deploy-demo:
-    needs: [pre-commit, tests, build-demo]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    concurrency: deploy-demo
-    env:
-      CLEVER_TOKEN: ${{ secrets.CLEVER_TOKEN }}
-      CLEVER_SECRET: ${{ secrets.CLEVER_SECRET }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          # clever-tools 5.x demande Node 24 ou plus
-          node-version: 24
-      - run: npm install -g clever-tools@5.4.0
-      - run: clever link "$CLEVER_APP_ID"
-        env:
-          CLEVER_APP_ID: ${{ secrets.CLEVER_APP_ID }}
-      - run: clever deploy --force
-
   # Le frontend Next.js : mêmes versions de Node et de clever-tools que deploy-demo
   build-frontend:
     runs-on: ubuntu-latest

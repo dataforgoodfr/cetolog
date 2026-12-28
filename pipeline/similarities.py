@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from demo.propositions import NEAR_IDENTICAL, SIDES, latest, load, rank
+from dorsalmatch.propositions import NEAR_IDENTICAL, SIDES, latest, load, rank
 
 # CONSTANTES
 DATA = Path("data")

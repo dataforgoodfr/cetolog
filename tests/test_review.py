@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from demo.propositions import MODEL, TOP, load
+from dorsalmatch.propositions import MODEL, TOP, load
 from review.ranking import (
     CATALOGUE_DELIVERY,
     HISTORY_DELIVERIES,

@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from demo.propositions import SIDES, TOP, rank
+from dorsalmatch.propositions import SIDES, TOP, rank
 from pipeline.similarities import findable
 from review.ranking import CATALOGUE_DELIVERY, HISTORY_DELIVERIES, ranking_outcome
 

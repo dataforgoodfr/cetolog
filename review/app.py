@@ -23,7 +23,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from demo.propositions import SIDES
+from dorsalmatch.propositions import SIDES
 from review.ranking import (
     CATALOGUE_DELIVERY,
     RankingOutcome,

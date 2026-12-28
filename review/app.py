@@ -651,7 +651,7 @@ def main() -> None:
     Reconstruit le dataset FiftyOne et affiche la vue des photos hors
     du top 10.
     """
-    from demo.propositions import load
+    from dorsalmatch.propositions import load
 
     data = Path(__file__).resolve().parents[1] / "data"
     ranking_results, embeddings = score_historical_photos(data)

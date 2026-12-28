@@ -70,6 +70,10 @@ api = [
     "sqlalchemy>=2.1.9",
     "uvicorn[standard]>=0.30",
 ]
+carto = [
+    "geopandas>=1.2.0",
+    "rasterio>=1.5.2",
+]
 
 [tool.uv]
 default-groups = ["dev", "pipeline"]

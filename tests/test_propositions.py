@@ -4,7 +4,14 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from demo.propositions import MODEL, catalogue_photos, latest, load, propose, write
+from dorsalmatch.propositions import (
+    MODEL,
+    catalogue_photos,
+    latest,
+    load,
+    propose,
+    write,
+)
 
 
 def add_delivery(data, kind, delivery, rows, embeddings):

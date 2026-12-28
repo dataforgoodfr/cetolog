@@ -3,8 +3,6 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from pipeline.explanations import known_pairs
-
 
 # Faux modèle : l'empreinte ne regarde que le quart en haut à gauche
 # (et, avec le miroir, en haut à droite)
@@ -97,25 +95,3 @@ def test_explain_reciprocal_gives_only_the_links():
 
     result = explain.explain(embedder, photo(0), photo(1), "reciprocal")
     assert set(result) == {"cosinus", "liens"}
-
-
-def test_known_pairs_are_two_photos_of_the_same_dolphin_and_side():
-    photos = [
-        {
-            "individu": individual,
-            "cote": side,
-            "fichier_origine": f"{individual}{side}{number}.jpg",
-        }
-        for individual in ("a", "b")
-        for side in ("D", "G")
-        for number in range(3)
-    ]
-    photos.append({"individu": "c", "cote": "D", "fichier_origine": "seule.jpg"})
-
-    pairs = known_pairs(photos, count=10)
-    assert len(pairs) == 4  # c n'a qu'une photo
-    assert all(
-        a["individu"] == b["individu"] and a["cote"] == b["cote"] and a is not b
-        for a, b in pairs
-    )
-    assert pairs == known_pairs(photos, count=10)

@@ -9,7 +9,6 @@ dependencies = [
 [dependency-groups]
 dev = [
     "jupyterlab>=4.6.6",
-    "moto[s3]>=5.2.5",
     "numpy>=2.0",
     "pandas>=2",
     "pre-commit>=4.0.0",
@@ -32,10 +31,6 @@ notebook = [
     "ipywidgets>=8.1.9",
     "matplotlib>=3.9",
     "nbconvert>=7.16",
-]
-pipeline = [
-    "boto3>=1.43.123",
-    "pillow>=11.0.0",
 ]
 db = [
     "alembic>=1.20.1",
@@ -67,7 +62,7 @@ carto = [
 ]
 
 [tool.uv]
-default-groups = ["dev", "pipeline"]
+default-groups = ["dev"]
 
 [tool.ruff]
 line-length = 88

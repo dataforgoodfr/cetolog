@@ -1,65 +1,56 @@
+"""Empreintes -> les dauphins les plus ressemblants.
+
+La règle, en une phrase : le score d'un dauphin est celui de sa photo du catalogue
+la plus proche de n'importe quelle photo cherchée.
+
+C'est la seule version de cette règle : l'API, la R&D et la mesure de la baseline
+passent toutes par `rank`. La changer ici la change en prod.
+"""
+
 from __future__ import annotations
 
+from collections.abc import Sequence
+from typing import NamedTuple
+
 import numpy as np
-from sklearn.neighbors import NearestNeighbors
 
 
-# scikit-learn rend 1 - cosinus : on remet le cosinus
-def to_results(distances: np.ndarray, indices: np.ndarray) -> list[list[list]]:
-    return [
-        [
-            [int(index), round(1 - float(distance), 3)]
-            for index, distance in zip(row_indices, row_distances, strict=True)
-        ]
-        for row_indices, row_distances in zip(indices, distances, strict=True)
-    ]
+class Candidate(NamedTuple):
+    dolphin: str
+    score: float  # cosinus : 1 pour deux photos identiques
+    row: int  # la ligne du catalogue qui donne ce score
 
 
-# Pour chaque ligne de queries, ses k lignes les plus proches de catalogue
-def search(queries: np.ndarray, catalogue: np.ndarray, k: int = 10) -> list[list[list]]:
-    knn = NearestNeighbors(n_neighbors=min(k, len(catalogue)), metric="cosine").fit(
-        catalogue
-    )
-    return to_results(*knn.kneighbors(queries))
+def rank(
+    photos: np.ndarray,
+    catalogue: np.ndarray,
+    dolphins: Sequence[str],
+    top: int | None = None,
+    ignore_above: float | None = None,
+) -> list[Candidate]:
+    """Les dauphins, du plus au moins ressemblant.
 
+    - `photos` : les empreintes d'un même animal, droites et gauches ensemble ;
+    - `catalogue` : les empreintes du catalogue ;
+    - `dolphins` : le dauphin de chaque ligne du catalogue ;
+    - `top` : combien en garder (tous par défaut) ;
+    - `ignore_above` : pour mesurer un modèle, ignorer les photos du catalogue
+      presque identiques à la photo cherchée. Jamais en prod.
+    """
+    # Une ligne par photo cherchée, une colonne par photo du catalogue. Les
+    # empreintes sont de norme 1 : le produit scalaire est le cosinus.
+    similarities = photos @ catalogue.T
+    if ignore_above is not None:
+        similarities = np.where(similarities >= ignore_above, -np.inf, similarities)
 
-# Pour chaque photo, ses k plus proches autres photos
-def neighbors(embeddings: np.ndarray, k: int = 10) -> list[list[list]]:
-    knn = NearestNeighbors(
-        n_neighbors=min(k, len(embeddings) - 1), metric="cosine"
-    ).fit(embeddings)
-    return to_results(*knn.kneighbors())  # sans argument : exclut la photo elle-même
+    # Au-delà de 6 décimales, c'est du bruit de calcul, différent selon la machine
+    scores = similarities.max(axis=0).astype(float).round(6).tolist()
 
+    best: dict[str, Candidate] = {}
+    for row, (dolphin, score) in enumerate(zip(dolphins, scores, strict=True)):
+        if score > (best[dolphin].score if dolphin in best else -np.inf):
+            best[dolphin] = Candidate(dolphin, score, row)
 
-# top-k et mAP, sans les photos dont le dauphin n'a pas d'autre photo
-def evaluate(
-    embeddings: np.ndarray, individuals: np.ndarray
-) -> tuple[dict[str, float], int]:
-    similarities = embeddings @ embeddings.T
-    np.fill_diagonal(similarities, -np.inf)
-    ranking = np.argsort(-similarities, axis=1)[:, :-1]
-
-    is_correct = individuals[ranking] == individuals[:, None]
-    counted = is_correct.any(axis=1)
-    is_correct = is_correct[counted]
-
-    first_correct_rank = is_correct.argmax(axis=1)
-    scores = {
-        f"top-{k}": round(float((first_correct_rank < k).mean()), 3) for k in (1, 5, 10)
-    }
-
-    precision = np.cumsum(is_correct, axis=1) / np.arange(1, is_correct.shape[1] + 1)
-    scores["mAP"] = round(
-        float(((precision * is_correct).sum(axis=1) / is_correct.sum(axis=1)).mean()), 3
-    )
-    return scores, int(counted.sum())
-
-
-# Cosinus des paires même dauphin, puis dauphins différents
-def pairs(
-    embeddings: np.ndarray, individuals: np.ndarray
-) -> tuple[np.ndarray, np.ndarray]:
-    each_pair = np.triu_indices(len(embeddings), k=1)
-    cosines = (embeddings @ embeddings.T)[each_pair]
-    same_individual = (individuals[:, None] == individuals[None, :])[each_pair]
-    return cosines[same_individual], cosines[~same_individual]
+    # À score égal, par nom : le classement ne change pas d'un appel à l'autre
+    ranking = sorted(best.values(), key=lambda c: (-c.score, c.dolphin))
+    return ranking[:top]

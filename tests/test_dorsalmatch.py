@@ -1,104 +1,99 @@
+"""Ce qui tourne en prod dans dorsalmatch, et la mesure de la baseline."""
+
 import subprocess
 import sys
 
 import numpy as np
+import pandas as pd
 import pytest
+from PIL import Image
 
-import dorsalmatch
+from dorsalmatch import load_recipe, rank
+from dorsalmatch.embed import check_file, to_pixels
 
 
-# Faux vecteurs de norme 1
-def unit_vectors(*rows):
-    vectors = np.array(rows, dtype=float)
+def unit(*rows):
+    vectors = np.array(rows, dtype=np.float32)
     return vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
 
 
-def test_unknown_model():
-    pytest.importorskip("torch")
-    with pytest.raises(ValueError, match="Modèles disponibles"):
-        dorsalmatch.Embedder("inconnu")
+# Le classement
 
 
-def test_cetaceanet_uses_the_training_normalisation():
-    pytest.importorskip("timm")
-    from PIL import Image
+def test_each_dolphin_appears_once_with_its_closest_photo():
+    catalogue = unit([0, 1], [1, 0], [1, 1])
+    ranking = rank(unit([1, 0]), catalogue, ["A", "A", "B"])
 
-    from dorsalmatch.models.cetaceanet import PREPROCESSING
+    assert [candidate.dolphin for candidate in ranking] == ["A", "B"]
+    assert [candidate.score for candidate in ranking] == pytest.approx([1.0, 2**-0.5])
+    assert [candidate.row for candidate in ranking] == [1, 2]
 
-    white = PREPROCESSING(Image.new("RGB", (8, 8), (255, 255, 255)))
-    assert white[0].max().item() == pytest.approx((1 - 0.485) / 0.229, abs=1e-3)
+
+def test_all_the_photos_of_an_animal_count():
+    """B ne ressemble pas à la première photo, mais il est identique à la seconde."""
+    ranking = rank(unit([1, 0], [0, 1]), unit([1, 0.5], [0, 1]), ["A", "B"])
+
+    assert [candidate.dolphin for candidate in ranking] == ["B", "A"]
 
 
-def test_embed_averages_the_photo_and_its_mirror():
-    torch = pytest.importorskip("torch")
-    pytest.importorskip("timm")
-    from PIL import Image
+def test_a_tie_is_sorted_by_name():
+    """Même à un bruit de calcul près, qui change selon la machine."""
+    catalogue = np.array([[1.0000005, 0], [1.0000001, 0]], dtype=np.float32)
+    ranking = rank(unit([1, 0]), catalogue, ["B", "A"])
 
-    from dorsalmatch.embedder import Embedder
+    assert [candidate.dolphin for candidate in ranking] == ["A", "B"]
 
-    # Faux réseau : la moyenne de la moitié gauche, puis celle de la moitié droite
-    embedder = Embedder.__new__(Embedder)
-    embedder.device = "cpu"
-    embedder.preprocessing = lambda image: (
-        torch.from_numpy(np.array(image)).permute(2, 0, 1).float()
+
+def test_score_on_catalogue():
+    pytest.importorskip("sklearn")
+    from dorsalmatch.lab.evaluate import score_on_catalogue
+
+    catalogue = pd.DataFrame(
+        {"individu": ["A", "B", "C", "illisible"], "cote": ["D", "D", "D", ""]}
     )
-    embedder.network = lambda x: torch.stack(
-        [x[..., :2].mean(dim=(1, 2, 3)), x[..., 2:].mean(dim=(1, 2, 3))], dim=1
+    catalogue_embeddings = unit([1, 0], [0, 1], [-1, 0], [1, 0.4])
+    photos = pd.DataFrame(
+        {"individu": ["A", "B", "C", "A"], "cote": ["D", "D", "D", "G"]}
     )
-
-    # Moitié gauche blanche, moitié droite noire.
-    # Sans le miroir, l'empreinte vaudrait [1, 0].
-    photo = Image.fromarray(
-        np.array([[[255] * 3] * 2 + [[0] * 3] * 2] * 4, dtype=np.uint8)
-    )
-
-    assert embedder.embed([photo]) == pytest.approx(np.array([[2**-0.5, 2**-0.5]]))
-
-
-def test_search_in_catalogue():
-    results = dorsalmatch.search(
-        unit_vectors([1, 0.05]), unit_vectors([0, 1], [1, 0]), k=1
-    )
-    assert results[0][0][0] == 1
-
-
-def test_neighbors_exclude_the_photo_itself():
-    results = dorsalmatch.neighbors(unit_vectors([1, 0], [1, 0.1], [0, 1]), 2)
-    assert [closest[0][0] for closest in results] == [1, 0, 1]
-    assert all(
-        neighbor != photo
-        for photo, closest in enumerate(results)
-        for neighbor, _ in closest
+    embeddings = unit(
+        [1, 0.4],  # A : trouvé au rang 1, « illisible » ne compte pas
+        [1, 0.4],  # B : rang 2, derrière A
+        [-1, 0],  # C : la photo du catalogue elle-même, écartée
+        [1, 0.4],  # A à gauche : pas de gauche au catalogue, écartée
     )
 
+    scores = score_on_catalogue(photos, embeddings, catalogue, catalogue_embeddings)
 
-def test_evaluate_two_separate_groups():
-    embeddings = unit_vectors([1, 0], [1, 0.1], [0, 1], [0.1, 1])
-    scores, counted = dorsalmatch.evaluate(embeddings, np.array(["a", "a", "b", "b"]))
-    assert scores == {"top-1": 1.0, "top-5": 1.0, "top-10": 1.0, "mAP": 1.0}
-    assert counted == 4
+    assert scores == {"photos": 2, "top-1": 1, "top-10": 2}
 
 
-def test_evaluate_ignores_photos_without_a_correct_result():
-    assert (
-        dorsalmatch.evaluate(
-            unit_vectors([1, 0], [1, 0.1], [0, 1]), np.array(["a", "a", "b"])
-        )[1]
-        == 2
-    )
+# Le modèle
 
 
-def test_pairs():
-    same, different = dorsalmatch.pairs(
-        unit_vectors([1, 0], [1, 0], [0, 1]), np.array(["a", "a", "b"])
-    )
-    assert same.tolist() == [1.0]
-    assert different.tolist() == [0.0, 0.0]
+def test_pixels_stay_between_0_and_1():
+    """Les normaliser en plus fausserait les empreintes, sans aucune erreur."""
+    pixels = to_pixels(Image.new("RGB", (50, 20), (255, 0, 51)), size=768)
+
+    assert pixels.shape == (3, 768, 768)
+    assert pixels.max(axis=(1, 2)) == pytest.approx([1.0, 0.0, 0.2])
 
 
-def test_library_needs_neither_s3_nor_torch():
+def test_another_model_file_is_refused(tmp_path):
+    path = tmp_path / "model.onnx"
+    path.write_bytes(b"pas le bon modele")
+
+    with pytest.raises(ValueError, match="sha256"):
+        check_file(path, load_recipe().sha256)
+
+
+def test_prod_does_not_load_the_lab():
+    """L'image Docker n'a ni PyTorch, ni scikit-learn, ni lab/."""
     code = (
         "import sys, dorsalmatch; "
-        "sys.exit('boto3' in sys.modules or 'torch' in sys.modules)"
+        "forbidden = {'torch', 'sklearn', 'pandas', 'dorsalmatch.lab'}; "
+        "print(*forbidden & set(sys.modules))"
     )
-    assert subprocess.run([sys.executable, "-c", code], check=False).returncode == 0
+    result = subprocess.run(
+        [sys.executable, "-c", code], check=True, capture_output=True, text=True
+    )
+    assert result.stdout.strip() == ""

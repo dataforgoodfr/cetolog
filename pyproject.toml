@@ -2,9 +2,7 @@
 name = "cetolog"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = [
-    "exifread>=3.5.1",
-]
+dependencies = []
 
 [dependency-groups]
 dev = [
@@ -18,6 +16,7 @@ dev = [
 ml = [
     "huggingface-hub>=0.30",
     "numpy>=2.0",
+    "pydantic>=2.11",  # dorsalmatch/recipe.py
     "pyyaml>=6.0",
     "safetensors>=0.4",
     "scikit-learn>=1.5",
@@ -32,17 +31,11 @@ notebook = [
     "matplotlib>=3.9",
     "nbconvert>=7.16",
 ]
-db = [
-    "alembic>=1.20.1",
-    "pgvector>=0.4",
-    "psycopg[binary]>=3.3.9",
-    "python-dotenv>=1.2.4",
-    "sqlalchemy>=2.1.9",
-]
 # L'API (backend/api) : FastAPI + CetaceaNet en ONNX, sans torch,
-# et le catalogue en Postgres + pgvector (mêmes paquets que `db`)
+# et la base en Postgres + pgvector
 api = [
     "alembic>=1.20.1",
+    "boto3>=1.40",
     "fastapi>=0.115",
     "httpx>=0.27",  # TestClient des tests
     "huggingface-hub>=0.30",
@@ -51,8 +44,11 @@ api = [
     "pgvector>=0.4",
     "pillow>=11.0.0",
     "psycopg[binary]>=3.3.9",
-    "python-dotenv>=1.2.4",  # lu par backend/alembic/env.py
+    "pydantic>=2.11",
+    "pydantic-settings>=2.10",  # backend/config.py
+    "python-dotenv>=1.2.4",  # lu par backend/database/
     "python-multipart>=0.0.18",
+    "pyyaml>=6.0",  # dorsalmatch/recipe.yaml
     "sqlalchemy>=2.1.9",
     "uvicorn[standard]>=0.30",
 ]
@@ -68,7 +64,7 @@ default-groups = ["dev"]
 line-length = 88
 target-version = "py312"
 # Code vendorisé : jamais reformaté. force-exclude couvre les fichiers passés par pre-commit.
-extend-exclude = ["dorsalmatch/models/u2net.py"]
+extend-exclude = ["dorsalmatch/lab/models/u2net.py"]
 force-exclude = true
 
 [tool.ruff.lint]

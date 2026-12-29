@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      # Mêmes versions de uv et de Python que demo/Dockerfile
+      # Mêmes versions de uv et de Python que backend/Dockerfile
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.9.7"
@@ -38,7 +38,7 @@ jobs:
       # --group api : sans lui, tests/test_api.py est sauté (pas de FastAPI)
       - run: uv run --frozen --group api pytest -q
 
-  # Le frontend Next.js : mêmes versions de Node et de clever-tools que deploy-demo
+  # Le frontend Next.js
   build-frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -58,7 +58,7 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # Application Node cetolog-web, qui construit frontend/ (CC_APP_FOLDER) : voir docs/frontend_ci
+  # Application Node cetolog-web, qui construit frontend/ (CC_APP_FOLDER) : voir _docs/frontend_ci
   deploy-frontend:
     needs: [pre-commit, build-frontend]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

@@ -1,0 +1,21 @@
+# La recette en prod : le modèle utilisé et ses réglages.
+#
+# Pour la changer : modifier ce fichier, augmenter `version`, poser un tag Git.
+# L'ancienne recette se retrouve dans le tag précédent.
+#
+# Baseline : 247 photos sur 363 au rang 1, 327 dans le top 10
+# (mesure : score_on_catalogue, dans lab/evaluate.py).
+
+version: v1.0
+
+# Le modèle, sur Hugging Face. `model` est le nom écrit en base avec chaque
+# empreinte : s'il change, il faut recalculer toutes les empreintes.
+model: cetaceanet/v0
+repo: mandresyandri/cetolog-stagging-ml
+file: cetaceanet/v0/cetaceanet.onnx
+sha256: 7ee730598b15d7be679c471c62220a67c18e48f39b249d534b69bef287e6fa7d
+
+image_size: 768 # côté du carré vu par le modèle, en pixels
+dimension: 688 # nombres par empreinte
+
+top: 10 # dauphins proposés

@@ -1,0 +1,28 @@
+# Un Postgres local, pour développer. Rien d'autre : en prod, la base est l'add-on
+# Postgres de Clever Cloud, et l'API est déployée avec backend/Dockerfile.
+#
+# Depuis la racine du dépôt :
+#   docker compose -f backend/database/compose.yaml up -d
+#
+# Son adresse : postgresql://cetolog:cetolog@localhost:5433/cetolog
+# Ce mot de passe ne sert qu'ici, jamais sur Clever.
+name: cetolog-api  # ne pas changer : le volume des données porte ce nom
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: cetolog
+      POSTGRES_PASSWORD: cetolog
+      POSTGRES_DB: cetolog
+    ports:
+      - "127.0.0.1:5433:5432"  # 5433 : pas de conflit avec un Postgres local
+    volumes:
+      - base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cetolog -d cetolog"]
+      interval: 2s
+      retries: 15
+
+volumes:
+  base:

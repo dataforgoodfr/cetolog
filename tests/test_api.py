@@ -69,6 +69,12 @@ def test_bad_uploads_are_refused(api):
     assert send(api, "/identify", *[good] * (MAX_PHOTOS + 1)).status_code == 413
 
 
+def test_the_docs_let_you_choose_files():
+    """Avec `format: binary` ; sinon, `/docs` attend du texte et rien ne marche."""
+    body = main.app.openapi()["components"]["schemas"]["Body_identify_identify_post"]
+    assert body["properties"]["files"]["items"]["format"] == "binary"
+
+
 def test_identify_gives_each_dolphin_once_with_its_best_photo(api):
     (result,) = send(api, "/identify").json()["results"]
 

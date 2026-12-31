@@ -22,18 +22,27 @@ from backend.api.errors import NotFound
 from backend.api.schemas import (
     CataloguePage,
     CataloguePhoto,
+    Code,
     DeletedPhoto,
     Identification,
     IdentifiedPhoto,
     Side,
 )
 
-router = APIRouter(dependencies=[Depends(require_key)])
+TAG = {
+    "name": "Matching : le catalogue",
+    "description": "Les dauphins connus, auxquels le modèle compare les photos "
+    f"(`{RECIPE.model}`, recette `{RECIPE.version}`).",
+}
+router = APIRouter(dependencies=[Depends(require_key)], tags=[TAG["name"]])
+
+# Sans ça, `/docs` attend du texte au lieu de proposer de choisir des fichiers
+FILE_PICKER = {"items": {"type": "string", "format": "binary"}}
 
 
-@router.post("/identify")
+@router.post("/identify", summary="Reconnaître des photos")
 def identify(
-    files: Annotated[list[UploadFile], File()],
+    files: Annotated[list[UploadFile], File(json_schema_extra=FILE_PICKER)],
     model: ModelDep,
     catalogue: CatalogueDep,
     top_n: Annotated[int, Query(ge=1, le=50)] = RECIPE.top,
@@ -55,10 +64,10 @@ def identify(
     )
 
 
-@router.post("/catalogue", status_code=201)
+@router.post("/catalogue", status_code=201, summary="Ajouter une photo")
 def add_to_catalogue(
     file: Annotated[UploadFile, File()],
-    individual: Annotated[str, Form(min_length=1, max_length=64)],
+    individual: Annotated[Code, Form()],
     side: Annotated[Side, Form()],
     model: ModelDep,
     catalogue: CatalogueDep,
@@ -69,27 +78,30 @@ def add_to_catalogue(
     return catalogue.add(individual, side, photo.name, photo.sha256, embedding)
 
 
-@router.get("/catalogue")
+@router.get("/catalogue", summary="Lister les photos")
 def list_catalogue(
     catalogue: CatalogueDep,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> CataloguePage:
+    """Les photos du catalogue, page par page."""
     return CataloguePage(
         total=catalogue.size(), photos=catalogue.list_all(limit, offset)
     )
 
 
-@router.get("/catalogue/{photo_id}")
+@router.get("/catalogue/{photo_id}", summary="Lire une photo")
 def get_photo(photo_id: int, catalogue: CatalogueDep) -> CataloguePhoto:
+    """Une photo du catalogue."""
     photo = catalogue.get(photo_id)
     if photo is None:
         raise NotFound("photo introuvable")
     return photo
 
 
-@router.delete("/catalogue/{photo_id}")
+@router.delete("/catalogue/{photo_id}", summary="Supprimer une photo")
 def delete_photo(photo_id: int, catalogue: CatalogueDep) -> DeletedPhoto:
+    """Retire une photo du catalogue, avec son empreinte. Définitif."""
     if not catalogue.delete(photo_id):
         raise NotFound("photo introuvable")
     return DeletedPhoto(deleted=photo_id)

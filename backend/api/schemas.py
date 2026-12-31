@@ -7,12 +7,15 @@ from __future__ import annotations
 
 from datetime import date as Date
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
 Side = Literal["D", "G"]
 Choice = Literal["match", "new", "doubt"]
+Code = Annotated[  # d'un dauphin du catalogue
+    str, Field(pattern=r"^[A-Z]+\d+$", max_length=64, examples=["TUTR0025"])
+]
 
 
 # L'état de l'API
@@ -78,22 +81,24 @@ class DeletedPhoto(BaseModel):
 
 
 class NewSession(BaseModel):
-    date: Date
-    site: str = Field(min_length=1, max_length=100)
-    number: int | None = Field(None, ge=1, description="Vide : le suivant du jour")
-    created_by: str | None = Field(None, max_length=100)
+    date: Date = Field(examples=["2023-03-07"])
+    site: str = Field(min_length=1, max_length=100, examples=["Sete"])
+    number: int | None = Field(
+        None, ge=1, description="Vide : le suivant du jour", examples=[None]
+    )
+    created_by: str | None = Field(None, max_length=100, examples=["Miraceti"])
 
 
 class MatchingRequest(BaseModel):
     local_numbers: list[int] | None = Field(
-        None, description="Vide : les dauphins sans proposition"
+        None, description="Vide : les dauphins sans proposition", examples=[None]
     )
 
 
 class Decision(BaseModel):
     decision: Choice
-    individual: str | None = Field(None, pattern=r"^[A-Z]+\d+$", max_length=64)
-    decided_by: str | None = Field(None, max_length=100)
+    individual: Code | None = Field(None, examples=["TUTR0025"])
+    decided_by: str | None = Field(None, max_length=100, examples=["Miraceti"])
 
     @model_validator(mode="after")
     def check_consistency(self) -> Decision:

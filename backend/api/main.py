@@ -59,9 +59,18 @@ def open_database(app: FastAPI, url: str) -> None:
     app.state.matches = Matches(engine, app.state.catalogue, RECIPE.version)
 
 
+# L'en-tête de `/docs`. Chaque partie se présente elle-même : le `TAG` de ses routes.
+DESCRIPTION = """
+L'API de Cétolog, l'outil de Miraceti pour le suivi des cétacés en Méditerranée.
+
+Chaque partie du projet a son groupe de routes ci-dessous. Celles qui ont un
+cadenas demandent une clé : bouton *Authorize*.
+"""
+
 app = FastAPI(
     title="Cétolog API",
-    description="Identification des grands dauphins par l'aileron (CetaceaNet, ONNX)",
+    description=DESCRIPTION,
+    openapi_tags=[sessions_routes.TAG, catalogue_routes.TAG],
     version="0.2.0",
     lifespan=lifespan,
 )
@@ -74,8 +83,8 @@ app.add_middleware(
     allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["X-API-Key", "Content-Type"],
 )
-app.include_router(catalogue_routes.router)
 app.include_router(sessions_routes.router)
+app.include_router(catalogue_routes.router)
 
 
 @app.exception_handler(ApiError)
@@ -83,7 +92,7 @@ def error_response(_: Request, error: ApiError) -> JSONResponse:
     return JSONResponse({"detail": error.detail}, status_code=error.code)
 
 
-@app.get("/health")
+@app.get("/health", tags=["État"], summary="Santé de l'API")
 def health(request: Request) -> Health:
     """Santé du modèle et de la base. Sans clé, pour la sonde de Clever Cloud."""
     catalogue = request.app.state.catalogue

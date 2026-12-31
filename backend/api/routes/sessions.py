@@ -33,35 +33,45 @@ from backend.api.schemas import (
     Side,
 )
 
-router = APIRouter(dependencies=[Depends(require_key)])
+TAG = {
+    "name": "Matching : les sorties",
+    "description": "Créer une sortie, envoyer ses photos, lancer le matching, "
+    "puis valider chaque dauphin. Le modèle propose, Miraceti décide.",
+}
+router = APIRouter(dependencies=[Depends(require_key)], tags=[TAG["name"]])
 
 
-@router.get("/sessions")
+@router.get("/sessions", summary="Lister les sorties")
 def list_sessions(sessions: SessionsDep) -> SessionList:
+    """Les sorties, de la plus récente à la plus ancienne, avec l'avancement."""
     return SessionList(sessions=sessions.list_all())
 
 
-@router.post("/sessions", status_code=201)
+@router.post("/sessions", status_code=201, summary="Créer une sortie")
 def create_session(body: NewSession, sessions: SessionsDep) -> SessionDetail:
+    """Crée une sortie, sans photo."""
     session_id = sessions.create(body.date, body.site, body.number, body.created_by)
     return sessions.get(session_id)
 
 
-@router.get("/sessions/{session_id}")
+@router.get("/sessions/{session_id}", summary="Lire une sortie")
 def get_session(session_id: int, sessions: SessionsDep) -> SessionDetail:
     """La sortie et, pour chaque dauphin : photos, propositions et choix."""
     return sessions.get(session_id)
 
 
-@router.post("/sessions/{session_id}/photos", status_code=201)
+@router.post(
+    "/sessions/{session_id}/photos", status_code=201, summary="Envoyer une photo"
+)
 def add_photo(
     session_id: int,
     file: Annotated[UploadFile, File()],
     model: ModelDep,
     sessions: SessionsDep,
     storage: StorageDep,
-    local_number: Annotated[int | None, Form(ge=1)] = None,
-    side: Annotated[Side | None, Form()] = None,
+    # Exemples vides : sinon `/docs` envoie 1 et D, qui passent avant le nom
+    local_number: Annotated[int | None, Form(ge=1, examples=[""])] = None,
+    side: Annotated[Side | None, Form(examples=[""])] = None,
 ) -> AddedPhoto:
     """Ajoute une photo best-of : fichier, empreinte et ligne en base.
 
@@ -80,7 +90,7 @@ def add_photo(
     )
 
 
-@router.post("/sessions/{session_id}/match")
+@router.post("/sessions/{session_id}/match", summary="Lancer le matching")
 def run_matching(
     session_id: int, body: MatchingRequest, sessions: SessionsDep, matches: MatchesDep
 ) -> SessionDetail:
@@ -89,13 +99,18 @@ def run_matching(
     return sessions.get(session_id)
 
 
-@router.post("/matches/{match_id}/decision")
+@router.post("/matches/{match_id}/decision", summary="Valider un dauphin")
 def save_decision(match_id: int, body: Decision, matches: MatchesDep) -> MatchResult:
     """Le choix humain : dauphin connu, nouveau dauphin ou doute."""
     return matches.decide(match_id, body.decision, body.individual, body.decided_by)
 
 
-@router.get("/photos/{photo_id}/file", response_class=Response)
+@router.get(
+    "/photos/{photo_id}/file",
+    summary="Afficher une photo",
+    response_class=Response,
+    responses={200: {"content": {"image/jpeg": {}, "image/png": {}}}},
+)
 def get_photo_file(
     photo_id: int, sessions: SessionsDep, storage: StorageDep
 ) -> Response:

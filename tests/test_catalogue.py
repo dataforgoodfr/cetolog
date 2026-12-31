@@ -36,6 +36,7 @@ def test_add_read_delete(client):
         data = {"individual": code, "side": "G"}
         return client.post("/catalogue", files={"file": file}, data=data)
 
+    assert add("a.jpg", "string").status_code == 422  # la valeur d'essai de /docs
     added = add("a.jpg", "TUTR0099").json()
     page = client.get("/catalogue?limit=1&offset=12").json()
     assert (page["total"], page["photos"]) == (13, [added])
